@@ -63,5 +63,8 @@
     "type": "git",
     "url": "https://github.com/flamingo-stack/meshcentral.git"
   },
-  "readme": "readme.md"
+  "readme": "readme.md",
+  "overrides": {
+    "glob": "^14.0.7"
+  }
 }
