@@ -1,0 +1,35 @@
+classDiagram
+    class ModernModal {
+        +modalId
+        +options
+        +show(title, content, okCallback, okButtonText)
+        +hide()
+    }
+    class ModernCard {
+        +container
+        +options
+        +render()
+        +updateStatus(status)
+    }
+    class IconUploadComponent {
+        +iconKey
+        +container
+        +options
+        +getPreviewSrc(value)
+        +render()
+        +triggerFileUpload()
+        +handleUrlInput(input)
+        +handleFileUpload(input)
+        +removeIcon()
+    }
+    class PageLogic {
+        +persistence callbacks
+        +status handling
+    }
+    class ModalHelpers {
+        +setModalContent()
+        +showModal()
+    }
+    ModernModal --> ModalHelpers
+    IconUploadComponent --> PageLogic
+    ModernCard --> PageLogic

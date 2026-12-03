@@ -1,0 +1,13 @@
+classDiagram
+    class TightDecoder {
+        +decodeRect()
+        -_readData()
+        -_basicRect()
+        -_jpegRect()
+        -_pngRect()
+    }
+    class TightPNGDecoder {
+        -_pngRect()
+        -_basicRect()
+    }
+    TightPNGDecoder --|> TightDecoder

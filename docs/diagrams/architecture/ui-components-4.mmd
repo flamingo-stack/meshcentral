@@ -1,0 +1,15 @@
+flowchart TD
+    User["User Selects File"] --> Upload["handleFileUpload"]
+    Upload --> Validate{"File Available?"}
+    Validate -->|"No"| Stop["Return"]
+    Validate -->|"Yes"| Loading["Disable Button And Show Loading"]
+    Loading --> Callback["Await onUpload"]
+    Callback --> Result{"Upload Succeeds?"}
+    Result -->|"Yes"| Success["Show Success State"]
+    Success --> Path{"Result Has Path?"}
+    Path -->|"Yes"| Update["Update Preview And Text Input"]
+    Path -->|"No"| ResetSuccess["Restore Button After Delay"]
+    Update --> ResetSuccess
+    Result -->|"No"| Failure["Show Failure State And Restore Button"]
+    ResetSuccess --> ClearInput["Clear File Input Value"]
+    Failure --> ClearInput

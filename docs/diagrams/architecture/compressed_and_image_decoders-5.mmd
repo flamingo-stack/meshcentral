@@ -1,0 +1,17 @@
+flowchart TD
+    Header["Read Four-Byte Compressed Length"] --> Payload["Inflate Complete Rectangle"]
+    Payload --> Tile["Select Next Tile Up To 64 By 64"]
+    Tile --> Mode["Read Tile Subencoding"]
+    Mode --> Raw["Raw RGB Pixels"]
+    Mode --> Solid["Solid Pixel"]
+    Mode --> Palette["Palette Pixels"]
+    Mode --> Rle["Run-Length Pixels"]
+    Mode --> PaletteRle["Palette Run-Length Pixels"]
+    Raw --> Render["Blit Or Fill Tile"]
+    Solid --> Render
+    Palette --> Render
+    Rle --> Render
+    PaletteRle --> Render
+    Render --> More["More Tiles?"]
+    More -->|"Yes"| Tile
+    More -->|"No"| Done["Reset Length And Return True"]

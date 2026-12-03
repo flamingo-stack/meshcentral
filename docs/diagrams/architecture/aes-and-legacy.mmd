@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Caller
+    participant Legacy as "LegacyCrypto"
+    participant Cipher as "AES cipher"
+    participant Browser as "Web Crypto API"
+    Caller->>Legacy: importKey with raw bytes
+    Legacy->>Cipher: select implementation by name
+    Cipher->>Browser: import AES primitive keys
+    Browser-->>Cipher: initialized key objects
+    Cipher-->>Caller: cipher object
+    Caller->>Legacy: encrypt or decrypt
+    Legacy->>Cipher: validate algorithm and operation
+    Cipher->>Browser: process blocks or CTR data
+    Browser-->>Cipher: cryptographic result
+    Cipher-->>Caller: result or authentication failure

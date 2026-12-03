@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> Connecting
+    Connecting --> Connected: Server initialization succeeds
+    Connecting --> Disconnecting: Error or user disconnect
+    Connected --> Disconnecting: User or server disconnect
+    Disconnecting --> Disconnected: Channel closes or timeout
+    Disconnected --> [*]

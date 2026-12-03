@@ -1,0 +1,12 @@
+flowchart TD
+    Pack["Extension pack"] --> RendererExt["Renderer handlers"]
+    Pack --> TokenizerExt["Block or inline tokenizers"]
+    Pack --> HookExt["Lifecycle hooks"]
+    Pack --> ChildMeta["Child-token metadata"]
+    Pack --> WalkExt["Token callbacks"]
+    RendererExt --> Defaults["Merged parser defaults"]
+    TokenizerExt --> Defaults
+    HookExt --> Defaults
+    ChildMeta --> Defaults
+    WalkExt --> Defaults
+    Defaults --> Pipeline["Configured parse pipeline"]

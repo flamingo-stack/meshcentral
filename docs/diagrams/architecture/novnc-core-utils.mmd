@@ -1,0 +1,9 @@
+flowchart TD
+    Session["Novnc Core session"] --> Cursor["Cursor utility"]
+    Session --> Events["Event Target Mixin"]
+    Cursor --> Browser["Browser pointer APIs"]
+    Cursor --> Canvas["Canvas cursor image"]
+    Events --> Listeners["Listener registry"]
+    Browser --> User["Remote pointer experience"]
+    Canvas --> User
+    Listeners --> User

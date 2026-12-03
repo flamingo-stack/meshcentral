@@ -1,0 +1,24 @@
+sequenceDiagram
+    participant Server
+    participant State as "RA2 Authentication State"
+    participant Socket as "Socket Queues"
+    participant UI as "Verification And Credential UI"
+    participant Crypto as "Crypto Adapter"
+
+    Server->>Socket: Send RSA key length, modulus, and exponent
+    State->>Socket: Read and validate server key
+    State->>UI: Emit serververification
+    UI->>State: approveServer
+    State->>Crypto: Generate 2048-bit client RSA key
+    State->>Socket: Send client public key
+    State->>Crypto: Encrypt client random with server key
+    State->>Socket: Send encrypted client random
+    Server->>Socket: Send encrypted server random
+    State->>Crypto: Decrypt server random with client key
+    State->>Crypto: Derive directional SHA-1 session keys
+    State->>Socket: Send authenticated client hash
+    Server->>Socket: Send authenticated server hash
+    State->>Socket: Read authenticated subtype
+    State->>UI: Emit credentialsrequired when needed
+    UI->>State: Provide credentials through callback
+    State->>Socket: Send authenticated credentials

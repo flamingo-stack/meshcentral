@@ -1,0 +1,9 @@
+flowchart LR
+    Transport["RDP Channel Transport"] --> Client["Client"]
+    Client --> Cliprdr["Cliprdr Base State"]
+    Client --> Parser["clipPDU Parser"]
+    Client --> TypeSystem["Core Type System"]
+    Client --> DataDefs["Clipboard Message Definitions"]
+    Client --> ClipboardEvent["clipboard Event"]
+    Parser --> Client
+    TypeSystem --> Transport

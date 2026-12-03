@@ -1,0 +1,9 @@
+flowchart LR
+    Caller["noVNC Protocol Caller"] -->|"uncompressed bytes"| Deflator["Deflator"]
+    Deflator -->|"compressed Uint8Array"| Transport["Protocol Transport"]
+    Transport -->|"compressed bytes"| Inflator["Inflate"]
+    Inflator -->|"setInput and inflate expected"| Caller
+    Deflator -->|"deflateInit and deflate"| Pako["Vendored Pako zlib"]
+    Inflator -->|"inflateInit, inflateReset, and inflate"| Pako
+    Deflator --> DeflateStream["ZStream"]
+    Inflator --> InflateStream["ZStream"]

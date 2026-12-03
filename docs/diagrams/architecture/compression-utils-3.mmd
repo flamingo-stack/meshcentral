@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> ReadyDeflator
+    ReadyDeflator --> Compressing: deflate input
+    Compressing --> ReadyDeflator: output returned
+    [*] --> ReadyInflator
+    ReadyInflator --> InputLoaded: setInput data
+    InputLoaded --> Decompressing: inflate expected
+    Decompressing --> InputLoaded: more input remains
+    Decompressing --> ReadyInflator: block completed
+    ReadyInflator --> ReadyInflator: reset

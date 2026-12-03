@@ -1,0 +1,10 @@
+flowchart TD
+    Source["MeshCentral Source"] --> Test["Test Workflow"]
+    Source --> Release["Release Workflow"]
+    Test --> Image["Container Image"]
+    Release --> Image
+    Release --> Chart["Helm Chart"]
+    Image --> Registry["GHCR Image Registry"]
+    Chart --> OCI["OCI Helm Registry"]
+    Registry --> Runtime["Container Deployment"]
+    OCI --> Runtime

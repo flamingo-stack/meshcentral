@@ -1,0 +1,26 @@
+sequenceDiagram
+    participant Caller
+    participant Marked
+    participant Hooks
+    participant Lexer
+    participant Walker
+    participant Parser
+    participant Renderer
+
+    Caller->>Marked: parse(markdown, options)
+    Marked->>Marked: Merge instance and call options
+    Marked->>Hooks: preprocess(source)
+    Hooks-->>Marked: Prepared source
+    Marked->>Lexer: Lex block and inline syntax
+    Lexer-->>Marked: Token tree
+    Marked->>Hooks: processAllTokens(tokens)
+    Hooks-->>Marked: Processed tokens
+    Marked->>Walker: Visit tokens when configured
+    Walker-->>Marked: Callback results
+    Marked->>Parser: Parse tokens
+    Parser->>Renderer: Render each token
+    Renderer-->>Parser: HTML fragments
+    Parser-->>Marked: HTML
+    Marked->>Hooks: postprocess(html)
+    Hooks-->>Marked: Final HTML
+    Marked-->>Caller: HTML result

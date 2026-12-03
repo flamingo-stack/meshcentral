@@ -1,0 +1,9 @@
+flowchart TD
+    EventTarget["Event or elementFromPoint target"] --> CaptureCheck{{"Pointer capture active?"}}
+    CaptureCheck -->|"Yes"| CapturedElement["Use document.captureElement"]
+    CaptureCheck -->|"No"| Candidate["Use supplied target"]
+    CapturedElement --> Membership["Check target membership"]
+    Candidate --> Membership
+    Membership --> Decision{{"Attached target or descendant with cursor none?"}}
+    Decision -->|"Yes"| Show["Show overlay"]
+    Decision -->|"No"| Hide["Hide overlay"]

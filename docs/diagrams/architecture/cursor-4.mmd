@@ -1,0 +1,10 @@
+flowchart TD
+    PointerData["RGBA data, hotspot, width, height"] --> EmptyCheck{{"Width or height is zero?"}}
+    EmptyCheck -->|"Yes"| ClearState["Clear image and reset hotspot"]
+    EmptyCheck -->|"No"| AdjustPosition["Adjust position for hotspot delta"]
+    AdjustPosition --> DrawImage["Create ImageData and paint canvas"]
+    DrawImage --> RenderMode{{"Fallback overlay?"}}
+    RenderMode -->|"No"| SetCss["Set target CSS cursor"]
+    RenderMode -->|"Yes"| MoveOverlay["Update fixed canvas position"]
+    MousePoint["Mouse client coordinates"] --> HotspotOffset["Subtract hotspot or viewport-adjust coordinates"]
+    HotspotOffset --> MoveOverlay

@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant D as Dispatcher
+    participant C as CopyRect Decoder
+    participant S as Receive Queue
+    participant V as Display
+    D->>C: decodeRect geometry and dependencies
+    C->>S: Wait for 4 bytes
+    S-->>C: deltaX and deltaY
+    C->>V: copyImage(deltaX, deltaY, x, y, width, height)
+    V-->>D: Rectangle complete

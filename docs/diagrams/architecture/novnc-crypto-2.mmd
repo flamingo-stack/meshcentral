@@ -1,0 +1,12 @@
+flowchart LR
+    Request["Operation request"] --> Name["Algorithm name"]
+    Name -->|"AES-ECB or AES-EAX"| AES["AES cipher"]
+    Name -->|"DES-ECB or DES-CBC"| DES["DES cipher"]
+    Name -->|"DH"| DH["DH key object"]
+    Name -->|"RSA-PKCS1-v1_5"| RSA["RSA key object"]
+    Name -->|"MD5"| MD5["MD5 implementation"]
+    AES --> Result["Promise or byte result"]
+    DES --> Result
+    DH --> Result
+    RSA --> Result
+    MD5 --> Result

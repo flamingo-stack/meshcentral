@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Start setup"] --> Reset["Set language to en and clear dictionary"]
+    Reset --> Preferences["Read browser preferences"]
+    Preferences --> Exact{{"Exact language and region match?"}}
+    Exact -->|"Yes"| Select["Select supported language"]
+    Exact -->|"No"| English{{"Preference base language is en?"}}
+    English -->|"Yes"| KeepEnglish["Keep en"]
+    English -->|"No"| Base{{"Unregionalized supported language matches?"}}
+    Base -->|"Yes"| Select
+    Base -->|"No"| Next["Try next preference"]
+    Next --> Exact
+    KeepEnglish --> Dictionary["Configure dictionary"]
+    Select --> Dictionary

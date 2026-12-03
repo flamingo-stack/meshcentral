@@ -1,0 +1,9 @@
+flowchart TD
+    ClientRandom["Client Random, 16 Bytes"] --> ClientConcat["Server Random + Client Random"]
+    ServerRandom["Server Random, 16 Bytes"] --> ClientConcat
+    ClientConcat --> ClientHash["SHA-1, Truncate To 16 Bytes"]
+    ClientHash --> ClientCipher["Client RA2Cipher"]
+    ClientRandom --> ServerConcat["Client Random + Server Random"]
+    ServerRandom --> ServerConcat
+    ServerConcat --> ServerHash["SHA-1, Truncate To 16 Bytes"]
+    ServerHash --> ServerCipher["Server RA2Cipher"]

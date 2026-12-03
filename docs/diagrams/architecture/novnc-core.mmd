@@ -1,0 +1,15 @@
+flowchart TD
+    Client["MeshCentral Browser Client"] --> RFB["RFB Session Controller"]
+    RFB --> Websock["Websock Transport Buffer"]
+    Websock --> Channel["WebSocket or RTCDataChannel"]
+    RFB --> Auth["Crypto and Auth"]
+    RFB --> Decoder["Framebuffer Decoders"]
+    Decoder --> Compression["Compression Utils"]
+    Decoder --> Display["Display Renderer"]
+    Client --> Keyboard["Keyboard Input"]
+    Client --> Gesture["Gesture Input"]
+    Keyboard --> RFB
+    Gesture --> RFB
+    Display --> Canvas["Browser Canvas"]
+    Utils["Core Utilities"] --> RFB
+    Utils --> Decoder

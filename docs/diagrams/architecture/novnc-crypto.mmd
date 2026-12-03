@@ -1,0 +1,10 @@
+flowchart TD
+    Consumer["noVNC protocol consumer"] --> Legacy["LegacyCrypto dispatcher"]
+    Legacy --> AES["AES implementations"]
+    Legacy --> DES["DES implementations"]
+    Legacy --> DH["Diffie-Hellman implementation"]
+    Legacy --> RSA["RSA implementation"]
+    AES --> WebCrypto["Browser Web Crypto API"]
+    DH --> BigInt["Big-integer helpers"]
+    RSA --> BigInt
+    DES --> Tables["DES key schedule and S-box tables"]

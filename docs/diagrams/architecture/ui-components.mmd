@@ -1,0 +1,13 @@
+flowchart TD
+    Page["MeshCentral Page Logic"] --> Factories["Component Factories"]
+    Page --> Legacy["Existing Modal Helpers"]
+    Factories --> Modal["ModernModal"]
+    Factories --> Card["ModernCard"]
+    Factories --> Upload["IconUploadComponent"]
+    Modal --> Legacy
+    Upload --> Callbacks["Page Callbacks"]
+    Card --> DOM["Browser DOM"]
+    Modal --> DOM
+    Upload --> DOM
+    Legacy --> Bootstrap["Bootstrap Modal"]
+    DOM --> Bootstrap

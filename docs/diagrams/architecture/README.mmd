@@ -1,0 +1,13 @@
+flowchart LR
+    Admin["Administrator Browser"] --> WebUI["MeshCentral Web UI"]
+    WebUI --> Service["MeshCentral Service"]
+    Service --> Agent["Managed Device Agent"]
+    WebUI --> Remote["Remote Session Client"]
+    Remote --> RFB["noVNC RFB Session"]
+    RFB --> Websock["WebSocket Transport"]
+    RFB --> Decoders["Framebuffer Decoders"]
+    Decoders --> Display["Browser Display Surface"]
+    RFB --> Input["Keyboard and Pointer Input"]
+    Input --> RFB
+    WebUI --> RDP["RDP Protocol Components"]
+    RDP --> Cliprdr["Clipboard Redirection"]

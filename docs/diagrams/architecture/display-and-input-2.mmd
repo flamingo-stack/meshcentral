@@ -1,0 +1,10 @@
+flowchart TD
+    Update["Decoded Framebuffer Update"] --> Queue["Render Queue"]
+    Queue --> Ready{{"Resource Ready?"}}
+    Ready -->|"No"| Wait["Wait For Image Load"]
+    Wait --> Queue
+    Ready -->|"Yes"| Backbuffer["Draw To Backbuffer"]
+    Backbuffer --> Damage["Expand Damage Bounds"]
+    Damage --> Flip["Flip Damaged Region"]
+    Flip --> Viewport["Apply Viewport Offset And Clip"]
+    Viewport --> Target["Update Visible Canvas"]

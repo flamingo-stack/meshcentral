@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant T as Transport
+    participant C as Client
+    participant S as RDP Server
+    T-->>C: connect(gccCore, userId, channelId)
+    C->>C: Store connection and channel state
+    C->>T: Register one-shot cliprdr listener
+    S-->>T: Clipboard channel packet
+    T-->>C: cliprdr stream
+    C->>C: Parse and dispatch packet
+    C->>T: Register next one-shot cliprdr listener

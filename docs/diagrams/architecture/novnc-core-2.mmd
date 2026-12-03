@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Server as VNC Server
+    participant Transport as Websock Transport
+    participant RFB as RFB Controller
+    participant Decoder as Framebuffer Decoder
+    participant Display as Display Renderer
+    participant Input as Keyboard or Gesture Input
+
+    Server->>Transport: Send VNC protocol bytes
+    Transport->>RFB: Provide buffered messages
+    RFB->>Decoder: Dispatch framebuffer rectangle
+    Decoder->>Display: Submit decoded pixels
+    Display->>Display: Update browser canvas
+    Input->>RFB: Emit local input event
+    RFB->>Transport: Encode VNC input message
+    Transport->>Server: Send binary protocol bytes

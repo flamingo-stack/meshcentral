@@ -1,0 +1,8 @@
+flowchart TD
+    Message["Clipboard Message"] --> Size["Compute Message Size"]
+    Size --> Header["Write Channel Length and Flags"]
+    Header --> Frame["Append Clipboard PDU"]
+    Frame --> Send["transport.send cliprdr"]
+    Incoming["Incoming Channel Packet"] --> Skip["Set Stream Offset to 18"]
+    Skip --> Read["Read clipPDU Header"]
+    Read --> Dispatch["Dispatch by Message Type"]

@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Rectangle Decode Request"] --> State["Restore Decoder State"]
+    State --> Available{"Enough Bytes?"}
+    Available -->|"No"| Pause["Return false and wait"]
+    Available -->|"Yes"| Read["Consume Encoding Data"]
+    Read --> Transform["Expand, Inflate, or Reconstruct Pixels"]
+    Transform --> Draw["Issue Display Operation"]
+    Draw --> More{"Rectangle Complete?"}
+    More -->|"No"| Available
+    More -->|"Yes"| Done["Return true"]

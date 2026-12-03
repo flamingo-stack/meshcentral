@@ -1,0 +1,12 @@
+flowchart TD
+    Browser["Browser language preferences"] --> Localizer["Localizer"]
+    Supported["Supported language list"] --> Localizer
+    Localizer --> Selection["Language selection"]
+    Selection --> Dictionary["Language dictionary fetch"]
+    BaseURL["Dictionary base URL"] --> Dictionary
+    Dictionary --> Lookup["Translation lookup"]
+    Lookup --> Direct["get(id)"]
+    Lookup --> DOM["translateDOM()"]
+    DOM --> Document["Document body"]
+    Direct --> Consumer["noVNC UI consumer"]
+    Document --> Consumer

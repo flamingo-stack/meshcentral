@@ -1,0 +1,13 @@
+flowchart LR
+    VncPointer["Remote pointer update"] --> Change["Cursor.change()"]
+    Change --> PixelBuffer["RGBA pixel buffer"]
+    Change --> CursorCanvas["Internal canvas"]
+    CursorCanvas --> CssDeclaration["Target CSS cursor"]
+    CursorCanvas --> OverlayImage["Canvas overlay image"]
+    TargetEvents["Target mouse events"] --> Visibility["Visibility evaluation"]
+    TargetEvents --> Position["Position calculation"]
+    Visibility --> OverlayImage
+    Position --> OverlayImage
+    BrowserModule["browser.js capability flags"] --> RenderingMode["Rendering mode"]
+    RenderingMode --> CssDeclaration
+    RenderingMode --> OverlayImage

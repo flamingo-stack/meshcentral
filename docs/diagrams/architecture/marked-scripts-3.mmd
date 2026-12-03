@@ -1,0 +1,8 @@
+flowchart TD
+    Options["Parser options"] --> Pedantic{"Pedantic enabled?"}
+    Pedantic -->|"yes"| PedanticRules["Pedantic block and inline grammar"]
+    Pedantic -->|"no"| Gfm{"GFM enabled?"}
+    Gfm -->|"yes"| Breaks{"Breaks enabled?"}
+    Gfm -->|"no"| NormalRules["Normal block and inline grammar"]
+    Breaks -->|"yes"| BreakRules["GFM grammar with line breaks"]
+    Breaks -->|"no"| GfmRules["Standard GFM grammar"]

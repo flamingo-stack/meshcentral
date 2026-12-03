@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant RFB as "RFB session"
+    participant C as "Cursor"
+    participant Canvas as "Canvas"
+    participant Target as "Display target"
+
+    RFB->>C: change RGBA image and hotspot
+    C->>Canvas: Resize and paint image
+    alt Native cursor support
+        C->>Target: Set CSS cursor data URL
+    else Fallback cursor mode
+        C->>Canvas: Update fixed position
+        C->>Target: Track pointer events
+    end

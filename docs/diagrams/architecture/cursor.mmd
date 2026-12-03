@@ -1,0 +1,8 @@
+flowchart TD
+    Data["RGBA data and hotspot"] --> Change["Cursor.change()"]
+    Change --> Canvas["Paint internal canvas"]
+    Canvas --> Mode{{"Native cursor mode?"}}
+    Mode -->|"Yes"| Css["Set target CSS cursor"]
+    Mode -->|"No"| Overlay["Move fixed canvas overlay"]
+    Events["Target pointer events"] --> Visibility["Update visibility"]
+    Visibility --> Overlay

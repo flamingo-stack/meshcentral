@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant App as Clipboard Consumer
+    participant C as Client
+    participant S as RDP Server
+    App->>C: setClipboardData(content)
+    C->>C: Store content
+    C->>S: CB_FORMAT_LIST
+    S->>C: CB_FORMAT_LIST
+    C->>S: CB_FORMAT_LIST_RESPONSE
+    C->>S: CB_FORMAT_DATA_REQUEST
+    S->>C: CB_FORMAT_DATA_REQUEST
+    C->>S: CB_FORMAT_DATA_RESPONSE with UTF-16 content
+    S->>C: CB_FORMAT_DATA_RESPONSE
+    C->>App: clipboard event with decoded text

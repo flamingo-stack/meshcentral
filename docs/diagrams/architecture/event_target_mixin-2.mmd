@@ -1,0 +1,11 @@
+flowchart TD
+    Start["dispatchEvent(event)"] --> Lookup["Look up event.type"]
+    Lookup --> Missing{{"Listener set exists?"}}
+    Missing -->|"No"| Accepted["Return true"]
+    Missing -->|"Yes"| Iterate["Iterate callbacks synchronously"]
+    Iterate --> Invoke["Call callback with event"]
+    Invoke --> More{{"More callbacks?"}}
+    More -->|"Yes"| Invoke
+    More -->|"No"| Prevented{{"event.defaultPrevented?"}}
+    Prevented -->|"Yes"| Cancelled["Return false"]
+    Prevented -->|"No"| Completed["Return true"]

@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Net as Network Input
+    participant Q as Receive Queue
+    participant D as Decoder
+    participant V as Display
+    Net->>Q: Append RFB bytes
+    Q-->>D: Decode invocation
+    D->>Q: Check required byte count
+    alt Bytes incomplete
+        Q-->>D: Not enough data
+        D-->>Q: Return false and preserve state
+        Net->>Q: Append remaining bytes
+    else Bytes complete
+        Q-->>D: Payload available
+        D->>Q: Consume payload
+        D->>V: Apply display operation
+        D-->>Q: Return true or continue
+    end

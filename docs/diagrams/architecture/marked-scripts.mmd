@@ -1,0 +1,11 @@
+flowchart LR
+    Source["Markdown source"] --> Facade["Marked facade"]
+    Facade --> Hooks["Preprocess hooks"]
+    Hooks --> Lexer["_Lexer"]
+    Lexer --> Tokenizer["_Tokenizer"]
+    Tokenizer --> Tokens["Block and inline tokens"]
+    Tokens --> Walk["walkTokens callbacks"]
+    Walk --> Parser["_Parser"]
+    Parser --> Renderer["_Renderer"]
+    Renderer --> HTML["HTML output"]
+    HTML --> Post["Postprocess hooks"]

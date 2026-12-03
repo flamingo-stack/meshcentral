@@ -1,0 +1,9 @@
+flowchart TD
+    Input["User Enters URL"] --> Handler["handleUrlInput"]
+    Handler --> Value["Trim Input Value"]
+    Value --> HasValue{"Value Present?"}
+    HasValue -->|"Yes"| Preview["Show Preview And Set Source"]
+    HasValue -->|"No"| Clear["Hide Preview And Clear Source"]
+    Preview --> Callback["Invoke onUrlInput"]
+    Clear --> Callback
+    Callback --> Page["Page-Level State Handling"]
