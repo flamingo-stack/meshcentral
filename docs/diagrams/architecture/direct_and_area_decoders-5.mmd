@@ -1,0 +1,10 @@
+flowchart TD
+    Begin["Begin RRE Rectangle"] --> Header["Read Subrectangle Count And Background"]
+    Header --> Fill["Fill Complete Rectangle With Background"]
+    Fill --> Check{"Subrectangles Remaining?"}
+    Check -->|"Yes"| Wait["Wait For Color And Geometry"]
+    Wait --> Ready{"Payload Available?"}
+    Ready -->|"No"| Pause["Return Incomplete"]
+    Ready -->|"Yes"| Draw["Fill Relative Subrectangle"]
+    Draw --> Check
+    Check -->|"No"| Complete["Return Complete"]

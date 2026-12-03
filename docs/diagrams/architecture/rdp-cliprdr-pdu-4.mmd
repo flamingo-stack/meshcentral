@@ -1,0 +1,9 @@
+flowchart TD
+    Ready["CB_MONITOR_READY"] --> Caps["Send CB_CLIP_CAPS"]
+    Caps --> Formats["Send CB_FORMAT_LIST"]
+    Formats --> ListRequest["Receive CB_FORMAT_LIST"]
+    ListRequest --> ListResponse["Send CB_FORMAT_LIST_RESPONSE"]
+    ListResponse --> DataRequest["Send CB_FORMAT_DATA_REQUEST"]
+    DataRequest --> DataResponseRequest["Receive CB_FORMAT_DATA_REQUEST"]
+    DataResponseRequest --> DataResponse["Send CB_FORMAT_DATA_RESPONSE"]
+    DataResponse["Receive CB_FORMAT_DATA_RESPONSE"] --> Emit["Emit clipboard Text"]

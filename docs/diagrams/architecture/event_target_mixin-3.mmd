@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Consumer
+    participant Target as Event Target Mixin
+    participant Registry as Listener Registry
+    Consumer->>Target: addEventListener(type, callback)
+    Target->>Registry: Check type entry
+    alt type is new
+        Target->>Registry: Create callback Set
+    else type already exists
+        Target->>Registry: Reuse callback Set
+    end
+    Target->>Registry: Add callback to Set
+    Consumer->>Target: removeEventListener(type, callback)
+    Target->>Registry: Delete callback when type exists

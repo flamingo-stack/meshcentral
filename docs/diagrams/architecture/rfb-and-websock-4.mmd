@@ -1,0 +1,10 @@
+flowchart TD
+    Message["Binary channel message"] --> Receive["Websock receive queue"]
+    Receive --> Wait["rQwait checks completeness"]
+    Wait --> Header["RFB reads protocol header"]
+    Header --> Payload["RFB reads payload bytes"]
+    Payload --> Handler["Protocol handler or decoder"]
+    Handler --> Display["Display update or event"]
+    Outbound["RFB message builder"] --> SendQueue["Websock send queue"]
+    SendQueue --> Flush["flush when channel is open"]
+    Flush --> Channel["Binary channel send"]

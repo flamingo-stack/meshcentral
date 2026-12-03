@@ -1,227 +1,157 @@
-# Local Development Guide
 
-This guide walks you through cloning MeshCentral, installing dependencies, and running the server locally for development.
+# Local Development
 
----
+This guide walks through cloning `flamingo-stack/meshcentral`, installing dependencies, running the server locally, enabling automatic restarts while iterating, and attaching a debugger. MeshCentral is a Node.js/Express **service** (see [the ecosystem reference](../../reference/architecture/ecosystem.md)) that publishes the `meshcentral` npm package (version `1.1.57`) and ships an embedded noVNC remote-desktop client, RDP protocol components, and a web management UI. It has no recorded upstream dependencies or downstream consumers in the organization's code graph — it is a self-contained entry point.
 
-## Step 1: Clone the Repository
+> **Note:** The repository currently ships no `cliFiles`, `shellScripts`, or `dockerComposeFiles` according to verified repository facts. Local development is driven directly through `npm` and the Node.js CLI entry points described below.
+
+## Prerequisites
+
+Before you start, confirm your toolchain matches what the package manifest expects:
+
+| Requirement | Source | Detail |
+|---|---|---|
+| Node.js | `package.json` → `engines.node` | `>=16.0.0` |
+| npm | bundled with Node.js | Used for install and dependency management |
+| git | — | To clone the repository |
+
+For a broader walkthrough of account setup and required accounts/tools across the organization, see [Prerequisites](../../getting-started/prerequisites.md) and [Introduction](../../getting-started/introduction.md).
+
+## Clone and Setup
+
+Clone the repository from its canonical location:
 
 ```bash
 git clone https://github.com/flamingo-stack/meshcentral.git
 cd meshcentral
 ```
 
----
-
-## Step 2: Install Dependencies
+Install dependencies declared in `package.json`:
 
 ```bash
 npm install
 ```
 
-This installs all runtime dependencies defined in `package.json`, including:
+The `dependencies` block in `package.json` includes the core runtime stack used by the service — `express` (4.22.3), `express-ws` (5.0.2), `express-handlebars` (7.1.3), `body-parser`, `compression`, `cookie-session`, `ws` (8.23.1), `@seald-io/nedb` (the embedded datastore), `node-forge`, `otplib` (two-factor auth), `archiver`, `cbor`, `multiparty`, `yauzl`, and others. There are no `devDependencies` declared in `package.json`, so a plain `npm install` is sufficient to get a working tree — no separate dev-dependency install step is required.
 
-- `express` — HTTP/HTTPS server framework
-- `ws` / `express-ws` — WebSocket support
-- `@seald-io/nedb` — Embedded NeDB database
-- `node-forge` — TLS certificate generation
-- `otplib` — TOTP two-factor authentication
-- `express-handlebars` — Handlebars template engine
-- And others (see `package.json` for the full list)
+> The container build (`docker/Dockerfile`) additionally injects `modern-syslog`, `telegram`, `mongodb`, `@mongodb-js/saslprep`, and `image-size` into `package.json` at build time before running `npm ci --omit=dev`. These are optional/runtime extras pulled in only for the container image and are not required for a bare local development loop — mention them only if you need MongoDB-backed storage or session recording locally.
 
----
+## Running Locally
 
-## Step 3: Start the Development Server
+MeshCentral's `package.json` declares `main: meshcentral.js` and exposes a `bin` entry point:
 
-MeshCentral does not have a dedicated development mode with hot-reloading (it is a long-running server process). The standard approach is to run the server directly with Node.js:
+```json
+"bin": {
+  "meshcentral": "bin/meshcentral"
+}
+```
+
+`bin/meshcentral` is a thin shebang wrapper:
+
+```javascript
+#! /usr/bin/env node
+require("../meshcentral.js");
+```
+
+To start the server directly from a cloned checkout, run the entry point with Node.js from the repository root:
 
 ```bash
 node meshcentral.js
 ```
 
-### Using Higher Ports (Avoid Root on Linux)
+On first run, MeshCentral will generate its configuration and data directory alongside the source tree. The server listens for HTTPS/WebSocket connections and serves the admin web UI, the agent download/check-in endpoints, and the embedded noVNC and RDP remote session relays described in [the architecture overview](../../reference/architecture/README.md).
+
+To point the server at an explicit data directory (as the container image does), pass `--datapath`:
 
 ```bash
-node meshcentral.js --port 8443 --redirport 8080
+node meshcentral.js --datapath ./meshcentral-data
 ```
 
-Then access the server at `https://localhost:8443`.
+This mirrors the production container entrypoint defined in `docker/Dockerfile`:
 
-### First Run
-
-On first launch:
-
-- Self-signed TLS certificates are auto-generated in `meshcentral-data/`
-- The embedded NeDB database is initialized
-- The server outputs startup messages:
-
-```text
-MeshCentral HTTP redirect server running on port 8080.
-MeshCentral HTTPS server running on port 8443.
+```dockerfile
+CMD ["node", "/opt/meshcentral/meshcentral/meshcentral.js", "--datapath", "/opt/mesh/meshcentral-data"]
 ```
 
----
+If you prefer to validate your local changes the same way the container image is built, you can also build and run the Docker image from `docker/Dockerfile` — see [Deploy MeshCentral Using Docker](../../getting-started/how-to/deploy-meshcentral-using-docker.md) for that flow. For a from-scratch narrative of installing and configuring a standalone server, see [Install and Configure a MeshCentral Server](../../getting-started/how-to/install-and-configure-a-meshcentral-server.md). If you are deploying into Kubernetes rather than running bare-metal, the chart in `charts/meshcentral` consumes the same container image (`ghcr.io/flamingo-stack/meshcentral/meshcentral`) — see [Deploy MeshCentral Using the Helm Chart](../../getting-started/how-to/deploy-meshcentral-using-the-helm-chart.md).
 
-## Step 4: Accept the Self-Signed Certificate
+Once the server is running, a managed device agent can be installed against it to exercise the full remote-management flow; see [Install the MeshCentral Agent on a Device](../../getting-started/how-to/install-the-meshcentral-agent-on-a-device.md). The bundled command-line tool `meshctrl.js` can also be used to script against a running server — see [Manage a MeshCentral Server Using MeshCtrl](../../getting-started/how-to/manage-a-meshcentral-server-using-meshctrl.md).
 
-When you navigate to `https://localhost:8443`, your browser will show a TLS warning. This is expected during development.
-
-- **Chrome/Edge:** Click **Advanced** → **Proceed to localhost (unsafe)**
-- **Firefox:** Click **Advanced** → **Accept the Risk and Continue**
-
-> For development, you can also import the self-signed cert into your OS/browser trust store to eliminate the warning. The cert file is at `meshcentral-data/webserver-cert-public.crt`.
-
----
-
-## Step 5: Create an Admin Account
-
-On the first visit, create your admin account. This is a one-time step — after the first account is created, the registration form is only accessible if `"newAccounts": true` in `config.json`.
-
----
-
-## Development Configuration
-
-For development, create or edit `meshcentral-data/config.json`:
-
-```json
-{
-  "settings": {
-    "port": 8443,
-    "redirPort": 8080,
-    "sessionKey": "dev-only-not-for-production",
-    "cert": "localhost"
-  },
-  "domains": {
-    "": {
-      "title": "MeshCentral Dev",
-      "title2": "Local Development",
-      "newAccounts": true,
-      "agentInviteCodes": true
-    }
-  }
-}
-```
-
-Restart the server after changing config:
+### Quick Reference
 
 ```bash
-node meshcentral.js --port 8443 --redirport 8080
+git clone https://github.com/flamingo-stack/meshcentral.git
+cd meshcentral
+npm install
+node meshcentral.js
 ```
 
----
+For the very first run end-to-end (account creation, initial login), see [Quick Start](../../getting-started/quick-start.md) and [First Steps](../../getting-started/first-steps.md).
 
-## Watching for File Changes
+## Hot Reload / Watch Mode
 
-MeshCentral does not have built-in watch mode, but you can use **nodemon** for automatic restart on file changes:
+No `nodemon`, file-watcher, or hot-module-reload tooling is declared in `package.json` (there is no `devDependencies` section at all), and no watch script is defined. MeshCentral's own update mechanism (`obj.performSelfUpdate` style logic referenced across the codebase) is designed for production self-updates from npm, not for a local edit-reload loop.
+
+For a local inner-development loop, two options are available without adding new tooling:
+
+1. **Manual restart.** Stop the process (`Ctrl+C`) and re-run `node meshcentral.js` after each change. For a service with a single Node.js entry point and no bundler, this is the most predictable option and the one path guaranteed to work with the manifest as published.
+2. **`node --watch`.** If your local Node.js version supports the built-in `--watch` flag (Node.js 18.11+), you can start the server with:
+
+   ```bash
+   node --watch meshcentral.js
+   ```
+
+   This is a Node.js runtime feature rather than a project-provided script, so behavior (including how it handles the large `public/` and `agents/` trees) is not validated by this repository's own tooling — treat it as a convenience, and fall back to a manual restart if file-watching misbehaves on the generated/minified assets under `public/scripts/`.
+
+Because the front-end assets under `public/scripts/` (for example `meshcentral.js`'s companion `meshcentral-min.js`, `marked.js`/`marked-min.js`, `bootstrap.js`/`bootstrap-min.js`) are checked in as both source and pre-minified bundles, editing the non-minified `*.js` file in `public/scripts/` does not automatically regenerate the matching `*-min.js` file — there is no build step declared in `package.json` to do so. Restart the server after editing server-side `.js` files; refresh the browser after editing anything under `public/`.
+
+## Debug Configuration
+
+### VS Code Launch Configuration
+
+The repository's `.vscode/launch.json` ships two configurations:
+
+| Name | Type | Purpose |
+|---|---|---|
+| `Launch Chrome against localhost` | `pwa-chrome` | Opens Chrome against `http://localhost:8080` with `webRoot` set to the workspace folder, for debugging the browser-side UI and noVNC/RDP clients. |
+| `Test docs locally with mkdocs` | `debugpy` | Launches `mkdocs serve` against the `docs/` folder via a `preLaunchTask`, for previewing documentation changes. |
+
+Neither configuration currently launches `meshcentral.js` under Node's debugger directly. To debug the **server-side** code (the files at the repository root such as `meshcentral.js`, `webserver.js`, `meshuser.js`, `meshagent.js`, `db.js`, and the modules under `amt/` and `rdp/`), start the process with Node's inspector flag and attach from your editor:
 
 ```bash
-# Install nodemon globally
-npm install -g nodemon
-
-# Start with nodemon
-nodemon meshcentral.js --port 8443 --redirport 8080
+node --inspect meshcentral.js
 ```
 
-> **Note:** nodemon will restart the server on any `.js` file change in the root directory. The browser-side assets (in `public/`) are served as static files and update immediately on reload without a server restart.
-
----
-
-## Debug Mode
-
-MeshCentral supports debug output levels via the `--debug` flag:
+or, to pause on the first line until a debugger attaches:
 
 ```bash
-# Level 1 — basic debug info
-node meshcentral.js --debug 1 --port 8443 --redirport 8080
-
-# Level 3 — verbose, includes agent messages
-node meshcentral.js --debug 3 --port 8443 --redirport 8080
+node --inspect-brk meshcentral.js
 ```
 
-### VS Code Debugger
+In VS Code, use the built-in "Attach to Node Process" flow (or add an `attach` configuration pointed at the default inspector port `9229`) once the process is running with `--inspect`.
 
-If you have the `launch.json` configured (see [Environment Setup](environment.md)), press **F5** to start the server with the VS Code debugger attached. You can then:
+### Debugging the Browser-Side Client
 
-- Set breakpoints in any `.js` file
-- Inspect variables in the **Variables** panel
-- Step through code with **F10** (step over) and **F11** (step into)
+For the noVNC remote desktop client (`public/novnc/core/rfb.js`, `public/novnc/core/websock.js`, the decoders under `public/novnc/core/decoders/`) and the RDP client (`public/mstsc/*.js`), use the `Launch Chrome against localhost` configuration in `.vscode/launch.json`. It opens Chrome's DevTools-attached instance directly against `http://localhost:8080`, so set breakpoints in the Sources panel against the non-minified files under `public/novnc/` and `public/mstsc/` rather than the `-min.js` bundles in `public/scripts/`.
 
----
+> Ensure the server is already running (`node meshcentral.js`) and listening on the port the Chrome launch configuration targets before starting that debug session; `webRoot` in the launch configuration is the workspace root, so source maps / direct file matching resolve against the full repository tree.
 
-## Connecting a Test Agent
+### Documentation Preview Debugging
 
-To test agent connectivity locally:
+If you are iterating on documentation rather than application code, `.vscode/tasks.json` defines a chained task sequence (`Setup Python Environment` → `Install MkDocs Requirements` → `Start MkDocs Server`) that the `Test docs locally with mkdocs` launch configuration depends on. It creates a Python virtual environment under `docs/env`, installs `docs/requirements.txt` into it, and runs `mkdocs serve --dev-addr 127.0.0.1:8010` from the `docs/` directory. This is unrelated to the Node.js service itself and only applies when working inside the `docs/` tree.
 
-1. In the web UI, create a device group
-2. Download the agent installer for your platform
-3. Run the agent with the local server URL:
+### Logging and Diagnostics
 
-```bash
-# Linux agent (example)
-sudo ./meshagent -selfupdate=0 https://localhost:8443/meshagents?id=0
-```
+MeshCentral's server modules are written with verbose `console.log` diagnostics throughout (for example in `agents/meshcmd.js`, the `amt/` WSMAN/IDER stack, and `crowdsec.js`). When debugging locally without attaching an inspector, redirecting stdout/stderr while running `node meshcentral.js` is often enough to trace request handling, agent check-ins, and WebSocket command dispatch (see `meshuser.js` and `meshagent.js` for the WebSocket `action`-based command switches that the server dispatches on).
 
-> The agent will warn about the self-signed certificate. For development, you can configure the agent to skip certificate validation or import the dev cert into the system trust store.
+## Code Conventions Enforced During Review
 
----
+A few repository-specific conventions are enforced by the active code review rules and are worth knowing before you start editing server-side `.js` files locally:
 
-## Understanding Key Source Files
+- New server-side modules should follow the factory-function pattern: a `Create*` function that builds a local `obj = {}`, attaches methods to it, and returns `obj` — rather than ES classes or bare object literals, to stay compatible with the parent/db/WebSocket lifecycle used throughout the service.
+- Every `ws.send()` call must be wrapped in `try { ... } catch (ex) { }`, since a socket can close between a readiness check and the send.
+- WebSocket `message` handlers should `JSON.parse` the incoming payload inside a try/catch, validate `command.action` with `common.validateString(...)` before dispatch, and use a `switch (command.action)` with a `default` case that logs unknown actions.
+- Any filesystem path derived from user input (query parameters, WebSocket command arguments) must be checked for `'..'` before being used in `path.join()` or filesystem calls.
+- Server-side modules conventionally begin with `jshint` directives and a `"use strict";` declaration.
 
-When navigating the codebase, start with these core files:
-
-| File | Purpose |
-|------|---------|
-| `meshcentral.js` | Main entry point — initializes all subsystems |
-| `webserver.js` | Express server, routing, sessions, TLS |
-| `meshagent.js` | WebSocket handler for agent connections |
-| `meshrelay.js` | Client ↔ device relay sessions |
-| `db.js` | Database abstraction layer |
-| `amtmanager.js` | Intel AMT device lifecycle management |
-| `webauthn.js` | FIDO2/WebAuthn registration and authentication |
-| `letsencrypt.js` | ACME certificate automation |
-| `plugins/openframe.js` | OpenFrame platform integration plugin |
-
----
-
-## Useful Development URLs
-
-When running on port 8443:
-
-| URL | Description |
-|-----|-------------|
-| `https://localhost:8443/` | Main web interface |
-| `https://localhost:8443/control.ashx` | WebSocket control endpoint |
-| `https://localhost:8443/meshagents` | Agent download endpoint |
-| `https://localhost:8443/api/deviceStatus` | OpenFrame device status API (plugin) |
-| `https://localhost:8443/generate-msh` | OpenFrame MSH config generator (plugin) |
-
----
-
-## Common Issues
-
-### Port Already in Use
-
-```text
-Error: listen EADDRINUSE: address already in use :::443
-```
-
-**Solution:** Use `--port 8443 --redirport 8080` or stop the conflicting process.
-
-### Certificate Errors
-
-If MeshCentral fails to start due to certificate issues, delete the generated certificates and restart:
-
-```bash
-rm meshcentral-data/webserver-cert-*
-node meshcentral.js --port 8443 --redirport 8080
-```
-
-New self-signed certificates will be regenerated automatically.
-
-### Database Lock Errors (NeDB)
-
-If you terminate MeshCentral ungracefully and see NeDB lock errors, delete the lock files:
-
-```bash
-find meshcentral-data -name "*.db~" -delete
-```
+These conventions apply across `meshcentral.js` and the `amt/`, `plugins/` directories, and following them locally will keep new code consistent with what automated review expects. For the full picture of the repository's architecture and module boundaries, see [Architecture](../../reference/architecture/README.md); for security-specific practices see [Security](../security/README.md); for running the test suite see [Testing](../testing/README.md); and for broader contribution norms see [Contributing Guidelines](../contributing/guidelines.md). General environment configuration (ports, TLS, domains) used once the server is running locally is covered in [Environment](./environment.md).

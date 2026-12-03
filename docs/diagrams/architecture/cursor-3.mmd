@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Owner as Cursor owner
+    participant Cursor as Cursor instance
+    participant Target as Target element
+    participant Body as Document body
+    Owner->>Cursor: attach(target)
+    Cursor->>Cursor: Detach previous target if present
+    Cursor->>Target: Register fallback listeners when needed
+    Cursor->>Body: Append overlay canvas when needed
+    Cursor->>Cursor: clear()
+    Owner->>Cursor: change(rgba, hotx, hoty, width, height)
+    Cursor->>Cursor: Draw RGBA data into canvas
+    Cursor->>Target: Assign CSS cursor when supported
+    Cursor->>Body: Position overlay when fallback is active
+    Owner->>Cursor: detach()
+    Cursor->>Target: Remove fallback listeners
+    Cursor->>Body: Remove overlay canvas

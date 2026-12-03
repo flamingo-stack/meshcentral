@@ -1,0 +1,6 @@
+flowchart LR
+    Plain["Plaintext blocks"] --> XOR["CBC XOR with chaining value"]
+    XOR --> DES["DES enc8"]
+    DES --> Output["Ciphertext block"]
+    Output --> Next["Next chaining value"]
+    Next --> XOR

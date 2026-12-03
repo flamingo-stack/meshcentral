@@ -1,0 +1,11 @@
+flowchart LR
+    App["MeshCentral UI"] --> RFB["RFB session controller"]
+    RFB --> Websock["Websock byte queues"]
+    Websock --> Channel["WebSocket or RTCDataChannel"]
+    Channel --> Server["VNC server"]
+    RFB --> Display["Display and canvas"]
+    RFB --> Input["Keyboard and gesture handlers"]
+    RFB --> Decoders["Framebuffer decoders"]
+    RFB --> Security["Authentication and crypto"]
+    Decoders --> Display
+    Input --> RFB

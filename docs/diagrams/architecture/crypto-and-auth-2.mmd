@@ -1,0 +1,7 @@
+flowchart TD
+    Password["Password Bytes"] --> Schedule["DES Key Schedule"]
+    Schedule --> RoundKeys["Sixteen Round Keys"]
+    Input["Eight- or Sixteen-Byte Input"] --> Blocks["Eight-Byte Blocks"]
+    RoundKeys --> Blocks
+    Blocks --> Feistel["Initial Permutation And Feistel Rounds"]
+    Feistel --> Output["Encrypted Bytes"]

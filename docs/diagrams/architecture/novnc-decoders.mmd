@@ -1,0 +1,8 @@
+flowchart LR
+    RFB["RFB Rectangle Dispatcher"] --> S["Websock Receive Queue"]
+    RFB --> D["Selected Decoder"]
+    D --> P["Decode Pixels or Image Data"]
+    P --> V["Display Surface"]
+    D --> I["Inflator"]
+    I --> P
+    S --> D

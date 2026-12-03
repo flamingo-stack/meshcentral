@@ -1,0 +1,7 @@
+flowchart LR
+    Producer["NoVNC object"] --> Add["addEventListener"]
+    Add --> Registry["Map of event types to callback sets"]
+    Producer --> Dispatch["dispatchEvent"]
+    Dispatch --> Registry
+    Registry --> Callback["Invoke callbacks with producer as this"]
+    Callback --> Result["Return defaultPrevented status"]

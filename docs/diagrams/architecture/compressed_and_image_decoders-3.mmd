@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Start JPEG Rectangle"] --> Segment["Read JPEG Segment"]
+    Segment --> Complete["End Of Image Marker?"]
+    Complete -->|"No"| Segment
+    Complete -->|"Yes"| Tables["Collect Huffman And Quantization Tables"]
+    Tables --> Frame["Find Start Of Frame"]
+    Frame --> Inject["Insert Cached Tables When Omitted"]
+    Inject --> Assemble["Assemble Contiguous JPEG Bytes"]
+    Assemble --> Render["Display image/jpeg"]
+    Render --> Cache["Update Table Cache And Reset State"]

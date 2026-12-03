@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant User as "User"
+    participant Browser as "Browser"
+    participant Keyboard as "Keyboard"
+    participant Session as "RFB Session"
+
+    User->>Browser: Press Or Release Key
+    Browser->>Keyboard: keydown Or keyup
+    Keyboard->>Keyboard: Resolve Code And Keysym
+    Keyboard->>Keyboard: Normalize Platform Quirks
+    Keyboard->>Session: onkeyevent(keysym, code, down)
+    Session->>Browser: Send Encoded Key Event

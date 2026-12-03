@@ -1,18 +1,14 @@
-flowchart TD
-    Websock["Websock"]
-    RFB["RFB"]
-    Decoders["Decoders"]
-    Compression["Compression"]
-    Crypto["Crypto Components"]
-    Display["Display"]
-    Input["Input Handlers"]
-    Utility["Utility"]
-
-    Websock --> RFB
-    RFB --> Decoders
-    Decoders --> Compression
-    RFB --> Crypto
-    Decoders --> Display
-    Input --> RFB
-    Utility --> RFB
-    Utility --> Display
+sequenceDiagram
+    participant User as Browser User
+    participant RFB as RFB Session
+    participant Socket as WebSocket Transport
+    participant Decoder as Framebuffer Decoder
+    participant Display as Display Surface
+    User->>RFB: Start remote desktop session
+    RFB->>Socket: Negotiate and exchange RFB messages
+    Socket-->>RFB: Receive framebuffer rectangle
+    RFB->>Decoder: Select encoding decoder
+    Decoder->>Display: Apply decoded pixels or image
+    Display-->>User: Render remote desktop
+    User->>RFB: Send keyboard or pointer input
+    RFB->>Socket: Transmit input event

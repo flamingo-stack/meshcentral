@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Caller
+    participant Socket
+    participant Decoder
+    participant Display
+    Caller->>Decoder: decodeRect rectangle and dependencies
+    Decoder->>Socket: Check receive queue
+    alt Payload incomplete
+        Socket-->>Decoder: Not enough bytes
+        Decoder-->>Caller: false
+    else Payload available
+        Decoder->>Socket: Consume encoding bytes
+        Decoder->>Decoder: Decode compressed or image data
+        Decoder->>Display: Render rectangle or tile
+        Decoder-->>Caller: true
+    end

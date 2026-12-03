@@ -1,24 +1,13 @@
-flowchart TD
-    RemoteDevice["Remote Device (Agent / RDP / VNC)"]
-    Server["MeshCentral Server"]
-    WebSocket["WebSocket Transport"]
-    RFB["RFB Protocol Engine"]
-    Decoders["Framebuffer Decoders"]
-    Display["Display Renderer"]
-    Canvas["HTML5 Canvas"]
-    InputHandlers["Input Handlers"]
-    Xterm["Xterm Terminal Engine"]
-    UI["Web UI Components"]
-
-    RemoteDevice --> Server
-    Server --> WebSocket
-    WebSocket --> RFB
-    RFB --> Decoders
-    Decoders --> Display
-    Display --> Canvas
-
-    UI --> InputHandlers
-    InputHandlers --> RFB
-
-    UI --> Xterm
-    Xterm --> WebSocket
+flowchart LR
+    Admin["Administrator Browser"] --> WebUI["MeshCentral Web UI"]
+    WebUI --> Service["MeshCentral Service"]
+    Service --> Agent["Managed Device Agent"]
+    WebUI --> Remote["Remote Session Client"]
+    Remote --> RFB["noVNC RFB Session"]
+    RFB --> Websock["WebSocket Transport"]
+    RFB --> Decoders["Framebuffer Decoders"]
+    Decoders --> Display["Browser Display Surface"]
+    RFB --> Input["Keyboard and Pointer Input"]
+    Input --> RFB
+    WebUI --> RDP["RDP Protocol Components"]
+    RDP --> Cliprdr["Clipboard Redirection"]

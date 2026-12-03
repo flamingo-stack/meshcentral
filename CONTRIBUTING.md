@@ -1,330 +1,186 @@
+
 # Contributing to MeshCentral
 
-Thank you for contributing to [flamingo-stack/meshcentral](https://github.com/flamingo-stack/meshcentral)! This guide covers code style conventions, the pull request process, commit message format, and the review checklist.
+Thank you for your interest in contributing to [flamingo-stack/meshcentral](https://github.com/flamingo-stack/meshcentral). This repository is a fork-and-sync service repository: it tracks upstream `Ylianst/MeshCentral` while layering Flamingo-specific delivery, plugins (for example `plugins/openframe.js`), and CI. These guidelines describe how to make a change here, how review and merge work, and the conventions the automated code reviewer enforces.
 
----
+Before you make a change, it helps to understand how this repository fits the wider system: it is registered in the organization's graph as a **service** that publishes the `meshcentral` npm package (version `1.1.57`) and is delivered as a container image and a Helm chart. No downstream consumers of the npm package are currently recorded, and coverage of that graph is partial — read that as "none currently recorded," not as proof nothing depends on it.
 
-## Community First
+## Table of Contents
 
-All development discussion, questions, and coordination happen on the **OpenMSP Slack**, not GitHub Issues or Discussions.
+- [How Work Is Tracked](#how-work-is-tracked)
+- [Setting Up a Development Environment](#setting-up-a-development-environment)
+- [Development Workflow](#development-workflow)
+- [Code Style and Conventions](#code-style-and-conventions)
+- [Running and Writing Tests](#running-and-writing-tests)
+- [Reporting Security Issues](#reporting-security-issues)
+- [Where to Find More Documentation](#where-to-find-more-documentation)
 
-- **OpenMSP Community:** [https://www.openmsp.ai/](https://www.openmsp.ai/)
-- **Join Slack:** [https://join.slack.com/t/openmsp/shared_invite/zt-36bl7mx0h-3~U2nFH6nqHqoTPXMaHEHA](https://join.slack.com/t/openmsp/shared_invite/zt-36bl7mx0h-3~U2nFH6nqHqoTPXMaHEHA)
+## How Work Is Tracked
 
-Before starting work on a significant feature or bug fix, **discuss it on Slack first** to avoid duplicated effort and to align with the project roadmap.
+This project does **not** use GitHub Issues or GitHub Discussions. Work, questions, and proposals are coordinated on the OpenMSP Slack community instead:
 
----
+- OpenMSP: https://www.openmsp.ai/
+- Slack invite: https://join.slack.com/t/openmsp/shared_invite/zt-36bl7mx0h-3~U2nFH6nqHqoTPXMaHEHA
 
-## Getting Started
+Pull requests on [https://github.com/flamingo-stack/meshcentral/pulls](https://github.com/flamingo-stack/meshcentral/pulls) remain the unit of code change and code review; only issue/discussion tracking is off-platform. Since there is no linked issue to provide context, your PR description is the only context reviewers and the automated reviewer have — be explicit about what changed and why.
 
-1. Fork the repository: [https://github.com/flamingo-stack/meshcentral](https://github.com/flamingo-stack/meshcentral)
+## Setting Up a Development Environment
 
-2. Clone your fork:
+Full setup instructions — required tooling, editor configuration, and environment details — live in the development docs rather than here:
 
-```bash
-git clone https://github.com/YOUR_USERNAME/meshcentral.git
-cd meshcentral
+- [Development Environment Setup](./docs/development/setup/environment.md) covers required tools (Node.js `>=16.0.0`, npm, git), recommended VS Code configuration, and environment-sensitive values used during local debugging.
+- [Local Development](./docs/development/setup/local-development.md) covers cloning, installing dependencies, running the server (`node meshcentral.js`), hot-reload options, and debug configurations.
+- [Architecture Overview](./docs/development/architecture/README.md) explains how the core service, the embedded noVNC browser client, and the RDP protocol stack fit together — useful orientation before you change anything.
+
+Follow those documents rather than duplicating the steps here; they are kept current with the actual tooling in this repository.
+
+## Development Workflow
+
+### Branches
+
+- Work branches off the repository's default branch (`master`) and is proposed back through a pull request targeting `master`.
+- The automated upstream-sync workflow (`.github/workflows/sync-upstream.yml`) uses the reserved branch name `sync/upstream-master` on a weekly schedule to merge `Ylianst/MeshCentral@master` into this fork. Do not reuse that branch name for manual work.
+- Documentation pipeline runs use branches prefixed `code-documentation/`; automated fix branches use `ai-fix/`; the setup workflow uses `setup/`. Avoid these prefixes for human-authored feature branches so automation and manual work stay distinguishable in the branch list.
+- Pick a branch name that describes the change's scope (the component or area touched), since this repository does not use an issue tracker to link against.
+
+### Commit Messages
+
+This repository does not enforce a single commit-message template through code rules, but the following practices keep history useful across a repository that merges from an external upstream:
+
+- Write a short, imperative summary line (for example "Fix path traversal check in device file download", not "Fixed" or "Fixing").
+- Keep the summary focused on one change; use the commit body for context the summary line cannot carry (why the change is needed, what alternative was considered).
+- When a commit is purely mechanical (regenerating `public/scripts/*-min.js` through the translate pipeline, or a merge from the sync workflow), say so explicitly rather than leaving it unexplained — minified files are build artifacts, and a reviewer needs to know a diff in them was pipeline-generated, not hand-edited.
+- Because there is no issue tracker, do not reference issue numbers; instead reference the relevant module or area (for example "plugins/openframe.js: ...") so the change is discoverable by path.
+- Merge commits produced by `.github/workflows/sync-upstream.yml` are machine-authored (`flamingo-sync-bot`) and titled "Sync from Fork" — leave their format as-is rather than rewriting them when resolving conflicts.
+
+### Opening a Pull Request
+
+1. Push your branch and open a PR against `master` at [https://github.com/flamingo-stack/meshcentral/pulls](https://github.com/flamingo-stack/meshcentral/pulls).
+2. Describe the change's purpose and scope in the PR description — it is the only context available since there is no linked issue.
+3. CI runs automatically on `pull_request` events (`opened`, `synchronize`, `reopened`, `ready_for_release`) via `.github/workflows/test.yml`. The `changes` job (`.github/workflows/changes.yaml`) detects which paths changed and drives a matrix: a `meshcentral` image build/test, a Trivy container scan on PRs, a tenant-isolation test (`test/run-tests.sh`), and a Helm chart lint/unittest pass when `charts/**` is touched. All of these roll up into the required `All Checks` job.
+4. A merge queue (`merge_group`) is also wired into `.github/workflows/test.yml`; if your repository enforces merge queues, expect the same checks to run again on the queued merge (without the Trivy image scan, which runs once on the PR leg only).
+5. Code review is automated as **🦩 Flamingo Code Review** (`.github/workflows/flamingo-code-review.yml`). A pull request gets a review **invitation** comment when it is opened or marked ready for review; review itself does not start until you ask for it:
+   - Check the invitation's checkbox in the summary comment, or
+   - Comment `@flamingo-review` on the PR for an incremental pass against the diff since the last review, or
+   - Comment `@flamingo-review full` to re-review the whole cumulative diff, or
+   - Apply the `flamingo-review` label for an on-demand pass (it is consumed/removed automatically once the review starts).
+   - Applying `flamingo-review-always` subscribes the PR to a review on every subsequent push, for higher-risk branches.
+6. Address findings from both the deterministic checks (`All Checks`) and the code review pass before requesting merge. CODEOWNERS (`.github/CODEOWNERS`) currently routes changes to `.github/CODEOWNERS` itself to `@flamingo-stack/devops-engineers`; broader ownership follows last-match-wins order if additional entries are added.
+7. Once checks are green and review comments are resolved, the PR can be merged. Releases are cut separately by `.github/workflows/release.yml`, which runs on pushes to `master` (and manual dispatch) to build and publish the `ghcr.io/flamingo-stack/meshcentral/meshcentral` image and the `oci://ghcr.io/flamingo-stack/meshcentral/helm-charts/meshcentral` chart, and to cut a GitHub Release.
+
+```mermaid
+flowchart LR
+    Branch["Feature Branch"] --> PR["Pull Request to master"]
+    PR --> Checks["Test Workflow (All Checks)"]
+    PR --> Review["Flamingo Code Review"]
+    Checks --> Merge{Ready To Merge?}
+    Review --> Merge
+    Merge -->|Yes| Master["master Branch"]
+    Master --> Release["Release Workflow"]
+    Release --> Image["ghcr.io Container Image"]
+    Release --> Chart["OCI Helm Chart"]
 ```
 
-3. Add the upstream remote:
+### A Note on the Upstream Fork
 
-```bash
-git remote add upstream https://github.com/flamingo-stack/meshcentral.git
-```
-
-4. Install dependencies:
-
-```bash
-npm install
-```
-
-5. Create a feature branch (see branch naming below)
-
----
-
-## Branch Naming
-
-Use the following naming conventions for branches:
-
-| Type | Pattern | Example |
-|------|---------|---------|
-| Feature | `feature/short-description` | `feature/webauthn-passkeys` |
-| Bug fix | `fix/short-description` | `fix/relay-session-timeout` |
-| Refactor | `refactor/short-description` | `refactor/db-abstraction` |
-| Documentation | `docs/short-description` | `docs/amt-setup-guide` |
-| Security | `security/short-description` | `security/path-traversal-fix` |
-
-**Rules:**
-- Use lowercase letters and hyphens only (no underscores, no spaces)
-- Keep descriptions short and meaningful (3–5 words)
-- Never commit directly to `main`
-
----
+Because this repository syncs from `Ylianst/MeshCentral`, prefer making changes in Flamingo-specific areas (delivery/CI under `.github/workflows/`, `charts/meshcentral`, plugins such as `plugins/openframe.js`) where possible, to minimize merge conflicts with the weekly `sync-upstream` pull request. If you must change shared upstream files, expect the next sync to require manual conflict resolution, flagged by the sync workflow when it cannot auto-merge.
 
 ## Code Style and Conventions
 
-MeshCentral is written in vanilla JavaScript (Node.js, CommonJS modules). There is no transpilation step.
+MeshCentral's server-side JavaScript predates many modern conventions, and the organization's automated reviewer enforces the patterns that are already consistent across the codebase. **Match the surrounding file's style rather than introducing a new one.**
 
-### General Rules
+### General Server-Side JavaScript (`*.js`, `amt/*.js`, `plugins/*.js`)
 
-| Rule | Detail |
-|------|--------|
-| **Indentation** | 4 spaces (no tabs) |
-| **Line endings** | LF (`\n`) — not CRLF |
-| **Quotes** | Single quotes for strings |
-| **Semicolons** | Always use semicolons |
-| **`'use strict'`** | Required at the top of every module |
-| **`var` vs `const`/`let`** | Use `const`/`let` for new code; `var` in existing modules for consistency |
-| **Max line length** | 256 characters (matches existing codebase) |
+- **File header.** Every server-side module begins with jshint directives (for example `/*jshint node: true */`, `/*jshint strict: false */`) and a `"use strict";` declaration, with the jshint `esversion` set to 6 or higher.
+- **Module shape.** New server-side modules follow the factory function pattern: a named `Create*` function builds a local `var obj = {}` (or `const obj = {}`), attaches methods to it, and returns `obj`. Do not export classes or bare object literals for modules that integrate with the MeshCentral parent/db/WebSocket lifecycle.
+- **WebSocket sends.** Every `ws.send(...)` call must be individually wrapped in `try { ... } catch (ex) { }`. A WebSocket can close between the check and the send; an unwrapped send throws an unhandled exception.
+- **WebSocket message handlers.** Parse the incoming buffer/string with `JSON.parse` inside a try/catch that returns on failure, validate `command.action` with `common.validateString(command.action, minLen, maxLen)` **before** the dispatch switch, then dispatch via `switch (command.action)`. Always include a `default` case that logs the unknown action (and its source/user context) rather than dropping it silently.
+- **Path safety.** Any filesystem path derived from user input (query parameters, WebSocket command arguments, and similar) must be explicitly checked for `'..'` before it reaches `path.join()` or any `fs` call — check first, then join, never the reverse.
+- **Multi-tenant isolation.** Code paths in `plugins/*.js` or `db.js` that resolve a node or device by id in a multi-tenant deployment must derive the pod's tenant domain with `deriveTenantDomain(config.domains)` and reject a cross-tenant id with HTTP `404`, never `403` — a `403` would let the response act as an oracle revealing that the id exists in another tenant.
+- **Plugin HTTP responses.** Plugin route handlers (`plugins/*.js`) must not inline `res.set('Access-Control-Allow-*', ...)` or `res.status(N).json({ error: ... })`. Use the module-local `corsHeaders(res)` and `sendError(res, status, message)` helpers instead, and have CORS preflight `OPTIONS` routes call `corsHeaders` then `res.sendStatus(204)`.
 
-### Module Pattern
+### Agent and Module JavaScript (`modules/**/*.js`, `samples/**/*.js`, `agents/**`)
 
-Follow the factory function pattern used throughout the codebase:
+- **CommonJS only.** Use `require()` and `module.exports`; ES6 `import`/`export` is forbidden because this code runs under the Duktape (ES5.1-compatible) runtime embedded in the agent.
+- **Inline `require()`.** In `modules/**/*.js`, call `require()` inline inside the function body where the dependency is used, not hoisted to module-level variables — the Duktape module loader may not have modules available at parse time.
+- **Brace style.** JavaScript in `modules/**/*.js` and `samples/**/*.js` uses Allman style (opening brace on its own line) for functions, `if`/`else`, `for`, `try`/`catch`, and object literals passed as arguments.
+- **License header.** C and JavaScript files under `meshcore/**`, `microstack/**`, `microscript/**`, `modules/**`, `samples/**`, and `meshreset/**` must begin with the Apache License 2.0 block comment (Intel Corporation copyright line, `http://www.apache.org/licenses/LICENSE-2.0`). Vendored third-party files (`openssl/`, `lib-jpeg-turbo/`, `openssl-1.1.1f/`) are exempt.
+- **Platform-specific stubs.** A module implementing Windows-only (or otherwise platform-specific) functionality must guard its exports, with a `not_supported`-style stub covering every function name on unsupported platforms. Every exported function name must appear in both branches.
+- **Child process output.** When using `child_process.execFile`, accumulate `stdout`/`stderr` into a `.str` property via a `data` listener rather than reading the stream only in the `exit` handler.
 
-```javascript
-'use strict';
+### RDP Subtree (`rdp/**/*.js`)
 
-/**
- * @description Brief description of the module
- * @param {Object} parent - MeshCentral parent server object
- */
-function CreateMyModule(parent) {
-    const obj = {};
+Custom error types extend `Error` with `util.inherits`, not ES6 `class ... extends Error`. The constructor must call `Error.captureStackTrace(this)` first, then set `this.message` and `this.code`, then call `require('util').inherits(ErrorName, Error)` immediately after the constructor.
 
-    obj.someMethod = function () {
-        // Implementation
-    };
+### Generated and Minified Files
 
-    return obj;
-}
+Files matching `public/scripts/*-min.js` (and bundles such as `public/scripts/xterm*.js`) are build artifacts produced by the translation pipeline (`translate/translate.js`, invoked as `node translate.js minifyall`, as seen in the `build` job of `.github/workflows/release.yml`). **Never hand-edit a `-min.js` file.** Change the corresponding non-minified source under `public/scripts/` (or the relevant view), then regenerate the minified output through that pipeline. A pull request that touches a `-min.js` file without a matching source change will be flagged.
 
-module.exports = { CreateMyModule };
-```
+### Imports
 
-### File Headers
+Any import a change adds must resolve — to a local file, a declared `package.json` dependency, or a symbol another managed repository publishes. An import that resolves nowhere is a phantom module that will fail at build or runtime. If you are about to add an import, prefer verifying it resolves before opening the PR.
 
-Add a JSDoc file header to new server-side modules:
+### Single Source of Truth
 
-```javascript
-/**
- * @description What this module does
- * @author Your Name
- * @license Apache-2.0
- */
-'use strict';
-```
+Each constant, label, threshold, parser, formatter, or computed value should have exactly one owner in the codebase. If you find yourself about to retype a vocabulary list, re-implement a helper that already exists elsewhere in the repository, or recompute a figure another module already derives, import or call the existing owner instead of duplicating it — and if the existing owner does not fit the new need, change the owner rather than forking it.
 
-### Comments
+## Running and Writing Tests
 
-- Use `//` for single-line comments
-- Use `/* ... */` for block comments
-- Document public functions and non-obvious logic
-- Avoid comments that merely restate the code
+Full test documentation — structure, invocation, and conventions for new tests — lives in [Testing](./docs/development/testing/README.md). In summary:
 
----
+- All tests live under `test/` at the repository root and use Node's built-in test runner (`node:test`, `node:assert`) — no third-party test framework is part of this repository's dependency set.
+- `test/tenant-isolation.test.js` pins multi-tenant database isolation behavior in `db.js` against a real, ephemeral MongoDB replica set.
+- `test/desktop-multiplex-viewers.test.js` pins view-only "watcher" socket behavior in `meshdesktopmultiplex.js` using hand-written fakes, with no external services required.
+- The canonical way to run the suite is `test/run-tests.sh`, which provisions a disposable MongoDB replica set in Docker and runs the test files inside the built `meshcentral` container image. This is the same invocation used by the `test_isolation` job in `.github/workflows/test.yml` on every pull request targeting `master`.
+- `desktop-multiplex-viewers.test.js` can also be run directly with `node --test test/desktop-multiplex-viewers.test.js` since it needs no datastore.
+- New test files belong in `test/*.test.js`, should resolve the module under test via the `MC_SRC` environment variable (so the same file works locally and inside the container-mounted layout), should prefer small hand-written fakes over a mocking library, and should clean up any database state they create.
+- There is no code-coverage tool or threshold configured; completeness is enforced by behavioral pinning — contributors modifying `db.js` or `meshdesktopmultiplex.js`/`meshrelay.js` are expected to add or update a corresponding test.
 
-## Commit Message Format
+Review [Testing](./docs/development/testing/README.md) before writing a new test, and see [Security](./docs/development/security/README.md) for the security-relevant review rules (`MESHCENT-001` through `MESHCENT-010`) your change may need to satisfy.
 
-```text
-type(scope): short summary in present tense
+### Review Checklist
 
-Optional body paragraph explaining the WHY, not the WHAT.
-Wrap at 72 characters.
+Before requesting review, and while reviewing someone else's change, check the following — these mirror the active rules enforced by the automated reviewer on this repository:
 
-Optional footer:
-Refs: #issue-number (if applicable)
-```
+**Correctness and Safety**
+- Every `ws.send(...)` call is wrapped in its own `try/catch`.
+- Any filesystem path built from user input is checked for `'..'` **before** `path.join()` or any `fs` call.
+- Multi-tenant lookups in `plugins/*.js` / `db.js` use `deriveTenantDomain()` and return `404` (never `403`) for a cross-tenant id.
+- WebSocket message handlers validate `command.action` with `common.validateString(...)` before the dispatch `switch`, and the `switch` has a `default` case that logs the unknown action.
+- New server-side modules follow the `Create*` factory-function pattern (`var obj = {}` ... `return obj`), not a class or bare object literal.
 
-### Commit Types
+**Style and Structure**
+- Server-side `.js` files carry the jshint header and `"use strict";`.
+- `modules/**/*.js` and `samples/**/*.js` use CommonJS `require()`/`module.exports` only, with `require()` calls inline at point of use, and Allman brace style.
+- New first-party files under `meshcore/**`, `microstack/**`, `microscript/**`, `modules/**`, `samples/**`, `meshreset/**` carry the Apache 2.0 license header (unless they are vendored third-party code).
+- Custom error types under `rdp/**` use `util.inherits` plus `Error.captureStackTrace(this)`, not `class ... extends Error`.
+- Platform-specific agent modules export a `not_supported`-style stub covering every function name on unsupported platforms.
+- No hand-edits to `public/scripts/*-min.js` or other generated bundles — changes went through the translate/minify pipeline instead.
+- Plugin HTTP handlers use the shared `corsHeaders()`/`sendError()` helpers rather than inlining headers or status/error JSON.
 
-| Type | When to Use |
-|------|------------|
-| `feat` | New feature |
-| `fix` | Bug fix |
-| `security` | Security fix |
-| `refactor` | Code restructuring without behavior change |
-| `docs` | Documentation only changes |
-| `test` | Adding or updating tests |
-| `chore` | Build system, dependency updates |
-| `perf` | Performance improvement |
+**Imports and Duplication**
+- Every new import resolves — to a local file, a `package.json` dependency, or a symbol published by another managed repository.
+- No constant, vocabulary list, parser, formatter, or computed value is retyped or reimplemented where an existing owner already provides it; if the existing owner is a poor fit, it is changed rather than duplicated.
 
-### Scope Examples
+**CI and Delivery**
+- The `All Checks` job in `.github/workflows/test.yml` is green (image build/test, Trivy scan where applicable, tenant isolation test, Helm chart test when `charts/**` changed).
+- If the change touches `charts/meshcentral` or its `values.yaml`, the chart's reference to `ghcr.io/flamingo-stack/meshcentral/meshcentral` stays consistent with the image the release workflow publishes.
+- If the change affects translations, the relevant `translate/translate.js` steps (`extractall`, `minifyall`, `translateall`) were considered, since the release build runs them automatically.
 
-- `webserver` — Changes to `webserver.js`
-- `meshagent` — Changes to `meshagent.js`
-- `db` — Changes to `db.js`
-- `rfb` — Changes to noVNC RFB stack
-- `xterm` — Changes to Xterm terminal
-- `plugin` — Changes to plugin system
-- `amt` — Changes to Intel AMT modules
-- `openframe` — Changes to OpenFrame plugin
+**Scope Hygiene for the Fork**
+- The change is scoped to minimize conflicts with the weekly upstream sync where practical, and any unavoidable conflict with shared upstream files is called out in the PR description.
 
-### Examples
+## Reporting Security Issues
 
-```text
-feat(openframe): add deviceStatus endpoint with tenant isolation
+Do not open a pull request or public discussion for a security problem. Security reporting, scope, and disclosure expectations are documented in [SECURITY.md](./SECURITY.md) — read it before reporting a suspected vulnerability in this repository or any other repository in the flamingo-stack organization.
 
-fix(meshrelay): prevent relay session leak on abrupt disconnect
+## Where to Find More Documentation
 
-security(webserver): validate upload temp path against allowed roots
+- [Development Documentation Index](./docs/development/README.md) — the entry point for environment setup, architecture, testing, security, and contribution docs.
+- [Environment Setup](./docs/development/setup/environment.md) and [Local Development](./docs/development/setup/local-development.md) — day-to-day development workflow.
+- [Architecture Overview](./docs/development/architecture/README.md) — how the service, embedded noVNC client, and RDP protocol stack fit together.
+- [Security](./docs/development/security/README.md) — security-relevant patterns and the active review rules enforced on this repository.
+- [Getting Started](./docs/getting-started/introduction.md), [Prerequisites](./docs/getting-started/prerequisites.md), and [Quick Start](./docs/getting-started/quick-start.md) — if you have not yet installed or run MeshCentral at all.
+- How-to guides: [Install and Configure a MeshCentral Server](./docs/getting-started/how-to/install-and-configure-a-meshcentral-server.md), [Deploy MeshCentral Using Docker](./docs/getting-started/how-to/deploy-meshcentral-using-docker.md), [Deploy MeshCentral Using the Helm Chart](./docs/getting-started/how-to/deploy-meshcentral-using-the-helm-chart.md), [Install the MeshCentral Agent on a Device](./docs/getting-started/how-to/install-the-meshcentral-agent-on-a-device.md), and [Manage a MeshCentral Server Using Meshctrl](./docs/getting-started/how-to/manage-a-meshcentral-server-using-meshctrl.md).
 
-docs(webauthn): document replay attack counter validation
-```
-
----
-
-## Pull Request Process
-
-### Before Submitting
-
-1. Sync with upstream `main`:
-
-```bash
-git fetch upstream
-git rebase upstream/main
-```
-
-2. Run the test suite:
-
-```bash
-node agents/testsuite.js
-# Expected exit code: 2
-```
-
-3. Manually test your changes against a local running server:
-
-```bash
-node meshcentral.js --port 8443 --redirport 8080 --debug 2
-```
-
-4. Review your diff for unintended changes:
-
-```bash
-git diff upstream/main
-```
-
-### Submitting the PR
-
-1. Push your branch:
-
-```bash
-git push origin feature/your-branch-name
-```
-
-2. Open a Pull Request at: [https://github.com/flamingo-stack/meshcentral/pulls](https://github.com/flamingo-stack/meshcentral/pulls)
-
-3. Fill in the PR template:
-
-```text
-## Summary
-Brief description of what this PR does.
-
-## Changes
-- List of specific changes made
-
-## Testing
-How was this tested? (manual, test suite, specific scenarios)
-
-## Security Considerations
-Any security implications? (new auth, file access, crypto, etc.)
-
-## Related Discussion
-Slack thread or discussion link (if applicable)
-```
-
----
-
-## Code Review Checklist
-
-Ensure your PR passes all of the following before requesting review:
-
-### Correctness
-- [ ] Logic is correct and handles edge cases
-- [ ] No regressions to existing functionality
-- [ ] Error handling is present for all failure paths
-
-### Security
-- [ ] No hardcoded secrets, passwords, or API keys
-- [ ] File path operations use safe path resolution
-- [ ] Multi-tenant isolation enforced where applicable
-- [ ] CORS headers explicitly set on new HTTP routes
-- [ ] WebAuthn counter validated and updated after assertion
-- [ ] User input validated before use in DB queries or filesystem ops
-
-### Code Quality
-- [ ] Follows 4-space indentation convention
-- [ ] `'use strict'` present in all new `.js` files
-- [ ] Factory function pattern used for new server modules
-- [ ] No unnecessary `console.log()` left in production paths
-- [ ] New public functions documented with comments
-
-### Testing
-- [ ] Diagnostic test suite passes (`node agents/testsuite.js` exits with code `2`)
-- [ ] Manual testing completed against a running local server
-- [ ] New functionality manually verified end-to-end
-
-### Compatibility
-- [ ] Compatible with Node.js 16+ (no Node.js 18+ exclusive APIs without fallback)
-- [ ] No breaking changes to the `config.json` format without migration notes
-- [ ] Plugin hooks not broken for existing plugins
-- [ ] Database operations work with the default NeDB backend
-
----
-
-## Running Tests
-
-MeshCentral's primary test infrastructure is a standalone diagnostic suite:
-
-```bash
-node agents/testsuite.js
-```
-
-> **Note:** Exit code `2` is expected and indicates the suite ran to completion. A non-`2` exit code indicates a test failure.
-
-For integration testing, run the server locally and verify endpoints manually:
-
-```bash
-node meshcentral.js --port 8443 --redirport 8080 --debug 3
-```
-
----
-
-## Plugin Development
-
-If you are contributing a new plugin, follow the OpenFrame plugin (`plugins/openframe.js`) as a reference:
-
-1. Place plugin files under `plugins/`
-2. Use `hook_setupHttpHandlers` to register Express routes
-3. Apply CORS headers to all responses
-4. Implement tenant domain isolation using `deriveTenantDomain`
-5. Return `404` (not `403`) for cross-tenant resource access
-
----
-
-## Security Issues
-
-Security issues should be reported via the OpenMSP Slack community rather than as GitHub Pull Requests or Issues.
-
-- **OpenMSP Slack:** [https://www.openmsp.ai/](https://www.openmsp.ai/)
-- **Join Slack:** [https://join.slack.com/t/openmsp/shared_invite/zt-36bl7mx0h-3~U2nFH6nqHqoTPXMaHEHA](https://join.slack.com/t/openmsp/shared_invite/zt-36bl7mx0h-3~U2nFH6nqHqoTPXMaHEHA)
-
----
-
-## License
-
-MeshCentral is licensed under the **Apache-2.0** License. By contributing, you agree that your contributions will be licensed under the same license.
-
-All new files must include the license header:
-
-```javascript
-/**
- * @description Module description here
- * @license Apache-2.0
- */
-```
-
----
-
-<div align="center">
-  Built with 💛 by the <a href="https://www.flamingo.run/about"><b>Flamingo</b></a> team
-</div>
+For anything not covered by the documents above, ask on the OpenMSP Slack community rather than filing a GitHub issue.

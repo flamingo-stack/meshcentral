@@ -1,0 +1,7 @@
+flowchart LR
+    Dispatcher["Framebuffer Update Dispatcher"] --> Decoder["Selected Rectangle Decoder"]
+    Decoder --> Queue["RFB Receive Queue"]
+    Decoder --> Display["Display Abstraction"]
+    Queue --> Decoder
+    Display --> Screen["Rendered Framebuffer"]
+    Decoder --> State["Incremental Decoder State"]

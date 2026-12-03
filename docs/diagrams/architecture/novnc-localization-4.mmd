@@ -1,0 +1,13 @@
+flowchart TD
+    Body["document.body"] --> Visit["Visit element"]
+    Visit --> Flag{{"translate attribute changes state?"}}
+    Flag -->|"Yes"| State["Update inherited translation state"]
+    Flag -->|"No"| Enabled{{"Translation enabled?"}}
+    State --> Enabled
+    Enabled -->|"No"| Children["Visit child elements"]
+    Enabled -->|"Yes"| Attributes["Translate eligible attributes"]
+    Attributes --> Text["Normalize text node"]
+    Text --> Lookup["Call get()"]
+    Lookup --> Replace["Replace source value"]
+    Replace --> Children
+    Children --> Visit

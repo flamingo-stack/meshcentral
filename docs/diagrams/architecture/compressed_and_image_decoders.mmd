@@ -1,0 +1,11 @@
+flowchart LR
+    Server["VNC Server"] --> Socket["Socket Receive Queue"]
+    Socket --> Dispatch["Framebuffer Decoder Dispatch"]
+    Dispatch --> JPEG["JPEGDecoder"]
+    Dispatch --> Tight["TightDecoder"]
+    Dispatch --> TightPNG["TightPNGDecoder"]
+    Dispatch --> ZRLE["ZRLEDecoder"]
+    JPEG --> Display["Display Abstraction"]
+    Tight --> Display
+    TightPNG --> Display
+    ZRLE --> Display

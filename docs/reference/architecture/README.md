@@ -1,331 +1,181 @@
-# MeshCentral – Repository Overview
+# MeshCentral Repository Overview
 
-**Repository:** https://github.com/flamingo-stack/meshcentral  
-**Owner:** flamingo-stack  
+## Purpose
 
-MeshCentral is a full-stack remote device management platform that provides:
+MeshCentral is a JavaScript and Bash service for browser-based remote management and administration. The repository publishes the `meshcentral` npm package, version `1.1.57`, and includes the web assets, embedded noVNC remote desktop client, RDP protocol components, and deployment configuration required to operate the service.
 
-- ✅ Remote desktop (VNC / RDP via browser)
-- ✅ Remote terminal access (Xterm-based shell)
-- ✅ Secure device control and monitoring
-- ✅ Clipboard synchronization
-- ✅ File and session management
-- ✅ Web-based administration UI
-- ✅ Real-time dashboards and charts
+The repository also provides container and Helm delivery artifacts:
 
-The repository contains both:
+- Container image: `ghcr.io/flamingo-stack/meshcentral/meshcentral`
+- Helm chart: `oci://ghcr.io/flamingo-stack/meshcentral/helm-charts/meshcentral`
+- Helm chart source: `charts/meshcentral`
 
-- **Server-side components** (RDP protocol, virtual channels, clipboard handling)
-- **Client-side web runtime** (noVNC stack, Xterm, UI, charts, markdown, Bootstrap integration)
+## Repository Structure
 
-It is architected as a layered system where:
+```text
+public/
+├── js/
+│   └── ui-components.js
+├── novnc/
+│   ├── app/
+│   │   └── localization.js
+│   └── core/
+│       ├── compression-utils/
+│       ├── crypto/
+│       ├── decoders/
+│       ├── display.js
+│       ├── input/
+│       ├── rfb.js
+│       └── websock.js
+└── scripts/
+    └── marked.js
 
-- Transport and protocol layers handle secure communications.
-- Decoders and rendering engines process framebuffer data.
-- Input handlers normalize browser events.
-- UI components provide administrative and user interfaces.
-- Auxiliary modules (crypto, compression, localization, utilities) provide cross-cutting infrastructure.
+rdp/
+└── protocol/
+    └── pdu/
+        └── cliprdr.js
 
----
-
-# 1. End-to-End Architecture
-
-The following diagram shows the complete high-level architecture of MeshCentral from remote device to browser UI:
-
-```mermaid
-flowchart TD
-    RemoteDevice["Remote Device (Agent / RDP / VNC)"]
-    Server["MeshCentral Server"]
-    WebSocket["WebSocket Transport"]
-    RFB["RFB Protocol Engine"]
-    Decoders["Framebuffer Decoders"]
-    Display["Display Renderer"]
-    Canvas["HTML5 Canvas"]
-    InputHandlers["Input Handlers"]
-    Xterm["Xterm Terminal Engine"]
-    UI["Web UI Components"]
-
-    RemoteDevice --> Server
-    Server --> WebSocket
-    WebSocket --> RFB
-    RFB --> Decoders
-    Decoders --> Display
-    Display --> Canvas
-
-    UI --> InputHandlers
-    InputHandlers --> RFB
-
-    UI --> Xterm
-    Xterm --> WebSocket
+charts/
+└── meshcentral/
 ```
 
----
+The embedded noVNC core is available under [`public/novnc/core`](https://github.com/flamingo-stack/meshcentral/tree/main/public/novnc/core).
 
-# 2. Frontend Runtime Architecture (noVNC Stack)
+## Architecture Overview
 
-The browser-based remote desktop implementation is built on a modular noVNC-derived stack:
-
-```mermaid
-flowchart TD
-    Websock["Websock"]
-    RFB["RFB"]
-    Decoders["Decoders"]
-    Compression["Compression"]
-    Crypto["Crypto Components"]
-    Display["Display"]
-    Input["Input Handlers"]
-    Utility["Utility"]
-
-    Websock --> RFB
-    RFB --> Decoders
-    Decoders --> Compression
-    RFB --> Crypto
-    Decoders --> Display
-    Input --> RFB
-    Utility --> RFB
-    Utility --> Display
-```
-
-### Responsibilities
-
-| Module | Responsibility |
-|--------|---------------|
-| Websock | Buffered WebSocket abstraction |
-| RFB | Protocol state machine and negotiation |
-| Decoders | Framebuffer decoding (Raw, Tight, ZRLE, JPEG, etc.) |
-| Compression | Zlib deflate/inflate (pako wrapper) |
-| Crypto Components | AES, DES, RSA, DH, LegacyCrypto |
-| Display | Canvas rendering engine |
-| Input Handlers | Keyboard and gesture normalization |
-| Utility | Cursor + event abstraction |
-
----
-
-# 3. Remote Desktop Rendering Pipeline
-
-Framebuffer updates flow through a deterministic transformation pipeline:
+The repository combines the MeshCentral service layer with browser-facing management interfaces and remote-session clients.
 
 ```mermaid
 flowchart LR
-    SocketBytes["Socket Bytes"]
-    RFB["RFB Parser"]
-    Decoder["Encoding Decoder"]
-    RGBA["RGBA Buffer"]
-    Display["Display Backbuffer"]
-    Flip["flip()"]
-    Canvas["Visible Canvas"]
-
-    SocketBytes --> RFB
-    RFB --> Decoder
-    Decoder --> RGBA
-    RGBA --> Display
-    Display --> Flip
-    Flip --> Canvas
+    Admin["Administrator Browser"] --> WebUI["MeshCentral Web UI"]
+    WebUI --> Service["MeshCentral Service"]
+    Service --> Agent["Managed Device Agent"]
+    WebUI --> Remote["Remote Session Client"]
+    Remote --> RFB["noVNC RFB Session"]
+    RFB --> Websock["WebSocket Transport"]
+    RFB --> Decoders["Framebuffer Decoders"]
+    Decoders --> Display["Browser Display Surface"]
+    RFB --> Input["Keyboard and Pointer Input"]
+    Input --> RFB
+    WebUI --> RDP["RDP Protocol Components"]
+    RDP --> Cliprdr["Clipboard Redirection"]
 ```
 
-Supported encodings include:
+## Browser Remote Desktop Flow
 
-- Raw
-- CopyRect
-- RRE
-- Hextile
-- Tight
-- TightPNG
-- JPEG
-- ZRLE
+The noVNC components implement the browser-side remote desktop pipeline. RFB manages protocol state, Websock transports binary data, decoders process framebuffer updates, and display components render the result.
 
----
+```mermaid
+sequenceDiagram
+    participant User as Browser User
+    participant RFB as RFB Session
+    participant Socket as WebSocket Transport
+    participant Decoder as Framebuffer Decoder
+    participant Display as Display Surface
+    User->>RFB: Start remote desktop session
+    RFB->>Socket: Negotiate and exchange RFB messages
+    Socket-->>RFB: Receive framebuffer rectangle
+    RFB->>Decoder: Select encoding decoder
+    Decoder->>Display: Apply decoded pixels or image
+    Display-->>User: Render remote desktop
+    User->>RFB: Send keyboard or pointer input
+    RFB->>Socket: Transmit input event
+```
 
-# 4. Terminal Architecture (Xterm)
+## Core Modules
 
-MeshCentral provides full browser-based terminal sessions built on Xterm:
+### Novnc Core
+
+**Path:** `public/novnc/core`
+
+The Novnc Core module is the browser-side remote desktop engine. It provides:
+
+- RFB protocol negotiation and session state.
+- WebSocket-compatible binary transport.
+- Authentication and cryptographic operations.
+- Compression and decompression utilities.
+- Framebuffer decoding.
+- Display rendering.
+- Keyboard, pointer, touch, clipboard, and viewport input handling.
+
+Core documentation: [`public/novnc/core`](https://github.com/flamingo-stack/meshcentral/tree/main/public/novnc/core)
+
+### Novnc Decoders
+
+**Path:** `public/novnc/core/decoders`
+
+The decoder modules translate received framebuffer rectangles into display operations. They support direct pixel data, copy operations, tiled and run-length encodings, compressed streams, and image-based rectangles.
+
+Decoders operate incrementally against a receive queue and can pause until additional network data is available.
+
+### Novnc Crypto
+
+**Path:** `public/novnc/core/crypto`
+
+The crypto module provides protocol-oriented browser cryptography for the embedded noVNC client, including:
+
+- AES-ECB and AES-EAX.
+- DES-ECB and DES-CBC.
+- Diffie–Hellman key agreement.
+- RSA PKCS#1 v1.5 operations.
+- The `LegacyCrypto` algorithm dispatcher.
+
+### Novnc Core Utils
+
+**Path:** `public/novnc/core/util`
+
+This module contains supporting noVNC utilities:
+
+- `Cursor` manages the remote pointer image and touch-device fallback rendering.
+- `Event Target Mixin` provides listener registration and event dispatch for noVNC objects.
+
+### Novnc Localization
+
+**Path:** `public/novnc/app/localization.js`
+
+The localization module selects a supported browser language, loads translation dictionaries when needed, performs string lookup, and translates eligible document content for the embedded noVNC interface.
+
+### UI Components
+
+**Path:** `public/js/ui-components.js`
+
+The shared UI module provides reusable browser components for:
+
+- Modal dialogs through `ModernModal` and `openModal`.
+- Status cards through `ModernCard`.
+- Icon selection and preview through `IconUploadComponent`.
+
+The components own presentation and interaction state while page-specific persistence and callbacks remain with their consumers.
+
+### Marked Scripts
+
+**Path:** `public/scripts/marked.js`
+
+This generated browser bundle contains the Marked Markdown compiler. It provides Markdown lexing, parsing, rendering, token traversal, hooks, extensions, and synchronous or asynchronous compilation.
+
+The bundle is based on Marked v14.1.3 and should be treated as generated output.
+
+### RDP Clipboard Redirection
+
+**Path:** `rdp/protocol/pdu/cliprdr.js`
+
+The RDP `cliprdr` module implements client-side clipboard channel behavior. It handles channel framing, capability negotiation, supported clipboard formats, text encoding and decoding, and clipboard events emitted to consumers.
+
+## Delivery Architecture
+
+MeshCentral is built and delivered through automated workflows that publish both a container image and a Helm chart.
 
 ```mermaid
 flowchart TD
-    TerminalAPI["Terminal API"]
-    CoreEngine["Core Terminal Engine"]
-    Buffer["Buffer Service"]
-    Parser["Escape Parser"]
-    Renderer["DOM Renderer"]
-    Addons["Addon System"]
-    ImageAddon["Image Addon"]
-
-    TerminalAPI --> CoreEngine
-    CoreEngine --> Buffer
-    CoreEngine --> Parser
-    CoreEngine --> Renderer
-    TerminalAPI --> Addons
-    Addons --> ImageAddon
+    Source["MeshCentral Source"] --> Test["Test Workflow"]
+    Source --> Release["Release Workflow"]
+    Test --> Image["Container Image"]
+    Release --> Image
+    Release --> Chart["Helm Chart"]
+    Image --> Registry["GHCR Image Registry"]
+    Chart --> OCI["OCI Helm Registry"]
+    Registry --> Runtime["Container Deployment"]
+    OCI --> Runtime
 ```
 
-### Terminal Capabilities
-
-- ANSI / VT100 compatibility
-- Keyboard + mouse input
-- Accessibility support
-- Inline image rendering (SIXEL, OSC 1337)
-- Addon-based extensibility
-
----
-
-# 5. RDP Clipboard Virtual Channel (Cliprdr)
-
-The repository also includes RDP clipboard support via the `cliprdr` virtual channel:
-
-```mermaid
-flowchart TD
-    RdpCore["RDP Core"]
-    ChannelManager["Virtual Channel Manager"]
-    Cliprdr["Cliprdr Client"]
-    Transport["Transport Layer"]
-    AppLayer["Application Layer"]
-
-    RdpCore --> ChannelManager
-    ChannelManager --> Cliprdr
-    Cliprdr --> Transport
-    Cliprdr --> AppLayer
-```
-
-This module handles:
-
-- Clipboard capability negotiation
-- Format list exchange
-- Data request/response PDUs
-- Event-driven clipboard synchronization
-
----
-
-# 6. Web UI Architecture
-
-MeshCentral's administrative interface is built using modular UI systems:
-
-```mermaid
-flowchart TD
-    Bootstrap["Bootstrap Components"]
-    UiComponents["Ui Components"]
-    Charts["Charts Module"]
-    Marked["Marked (Markdown)"]
-    Localization["Localization"]
-    Browser["Browser DOM"]
-
-    Bootstrap --> Browser
-    UiComponents --> Bootstrap
-    Charts --> Browser
-    Marked --> Browser
-    Localization --> Browser
-```
-
-### UI Subsystems
-
-- **Bootstrap Components** – Modal, Dropdown, Tooltip, Tabs, etc.
-- **Ui Components** – ModernCard, ModernModal, IconUploadComponent
-- **Charts** – Dashboard and analytics visualization
-- **Marked** – Markdown rendering pipeline
-- **Localization** – i18n DOM translation engine
-
----
-
-# 7. Security and Cryptography Layer
-
-The Crypto Components module ensures protocol-level security:
-
-```mermaid
-flowchart TD
-    RFB["RFB Security Negotiation"]
-    LegacyCrypto["LegacyCrypto Interface"]
-    AES["AES (ECB / EAX)"]
-    DES["DES (Legacy VNC)"]
-    RSA["RSA"]
-    DH["Diffie-Hellman"]
-
-    RFB --> LegacyCrypto
-    LegacyCrypto --> AES
-    LegacyCrypto --> DES
-    LegacyCrypto --> RSA
-    LegacyCrypto --> DH
-```
-
-Security capabilities include:
-
-- DES challenge-response (classic VNC)
-- AES-EAX authenticated encryption
-- RSA-PKCS1 v1.5 encryption
-- Diffie-Hellman key exchange
-- Web Crypto API integration where available
-
----
-
-# 8. Core Modules Documentation Reference
-
-Below are the primary documented modules within this repository:
-
-## Remote Desktop Stack
-- Websock
-- RFB And Display
-- Decoders
-- Compression
-- Crypto Components
-- Input Handlers
-- Utility
-
-## Terminal Stack
-- Xterm
-- Xterm Addon Image
-
-## UI Layer
-- Bootstrap Components
-- Ui Components
-- Charts
-- Marked
-- Localization
-
-## RDP Protocol
-- Cliprdr (Clipboard Virtual Channel)
-
-Each module is independently documented and follows a layered, modular architecture to maintain:
-
-- Clear separation of concerns
-- Extensibility
-- Backward compatibility (legacy protocols)
-- Browser portability
-- Performance optimization
-
----
-
-# 9. Architectural Characteristics
-
-MeshCentral is designed around:
-
-- ✅ Layered architecture (transport → protocol → decoding → rendering → UI)
-- ✅ Protocol abstraction (RFB, RDP virtual channels)
-- ✅ Incremental decoding and rendering
-- ✅ Typed binary parsing
-- ✅ Event-driven state machines
-- ✅ Modular extension points (charts, terminal addons, markdown extensions)
-- ✅ Memory and buffer safety guards
-- ✅ Cross-browser compatibility
-
----
-
-# Summary
-
-The **flamingo-stack/meshcentral** repository provides a complete remote device management platform combining:
-
-- A robust browser-based VNC/RFB client
-- An advanced browser terminal engine
-- RDP clipboard synchronization
-- Modern UI infrastructure
-- Charting and analytics capabilities
-- Secure cryptographic negotiation
-- Modular extensibility
-
-It cleanly separates:
-
-- Transport
-- Protocol
-- Rendering
-- Input handling
-- UI presentation
-- Extension systems
-
-This structured architecture allows MeshCentral to scale from simple remote sessions to full enterprise-grade remote management environments.
+The Helm chart references the MeshCentral container image and provides the Kubernetes deployment configuration under `charts/meshcentral`.

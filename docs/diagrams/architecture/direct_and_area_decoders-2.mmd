@@ -1,0 +1,9 @@
+flowchart TD
+    Input["RFB Rectangle"] --> Copy["CopyRect Decoder"]
+    Input --> Raw["Raw Decoder"]
+    Input --> Rre["RRE Decoder"]
+    Input --> Hextile["Hextile Decoder"]
+    Copy --> CopyOp["Display Copy Operation"]
+    Raw --> PixelRows["RGBA Scanlines"]
+    Rre --> FilledAreas["Background And Subrectangles"]
+    Hextile --> Tiles["16 By 16 Tile Updates"]

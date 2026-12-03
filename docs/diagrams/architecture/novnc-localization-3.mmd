@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant App as "Application"
+    participant L10n as "Localizer"
+    participant Server as "Dictionary server"
+    App->>L10n: setup(supportedLanguages, baseURL)
+    L10n->>L10n: Reset language and dictionary
+    L10n->>L10n: Select preferred supported language
+    alt Selected language is en
+        L10n-->>App: Setup resolves without fetch
+    else Selected language is non-English
+        L10n->>Server: Fetch baseURL/language.json
+        Server-->>L10n: JSON dictionary or HTTP error
+        L10n-->>App: Setup resolves or rejects
+    end

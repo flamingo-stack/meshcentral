@@ -1,209 +1,114 @@
+okay
 # Development Environment Setup
 
-This guide covers setting up a productive development environment for working on MeshCentral.
+This guide covers setting up a local development environment for MeshCentral, a Node.js and Bash service that provides browser-based remote device management, remote desktop (noVNC/RDP), and remote administration. It publishes the `meshcentral` npm package (currently version `1.1.57`) and ships an embedded noVNC client, RDP protocol stack, and the MeshCentral web UI from this repository.
 
----
+> For first-time setup instructions (cloning, installing, running the server), see `../../getting-started/quick-start.md` and `../../getting-started/prerequisites.md`. This document focuses on the editor, tools, and environment configuration used while developing against the codebase.
 
-## Required Tools
+## Required Development Tools
 
-| Tool | Minimum Version | Install |
-|------|----------------|---------|
-| Node.js | 16.0.0+ | [nodejs.org](https://nodejs.org/) |
-| npm | 8.0.0+ | Bundled with Node.js |
-| Git | 2.x+ | [git-scm.com](https://git-scm.com/) |
+MeshCentral's server (`meshcentral.js` and the modules alongside it at the repository root) and its agents, AMT tooling, and RDP/noVNC client code are plain JavaScript, run on Node.js, and distributed through npm.
 
-### Install Node.js (Recommended: via nvm)
+| Tool | Purpose | Notes |
+|---|---|---|
+| Node.js | Runs the MeshCentral service | `package.json` declares `"engines": { "node": ">=16.0.0" }` — use Node.js 16 or newer |
+| npm | Installs dependencies and runs the package | Ships with Node.js; `package.json` defines the `meshcentral` bin at `bin/meshcentral` |
+| git | Source control | Needed to clone `https://github.com/flamingo-stack/meshcentral.git` |
+| Python 3 | Builds the local documentation site | Used only for the `docs/` MkDocs site, via a virtual environment at `docs/env` |
 
-Using **nvm** (Node Version Manager) is the recommended approach for managing Node.js versions on Linux/macOS:
+### Node.js and npm
 
-```bash
-# Install nvm
-curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash
+The project is a standard npm package. Its runtime dependencies, as declared in `package.json`, include `express`, `express-ws`, `express-handlebars`, `body-parser`, `compression`, `cookie-session`, `ws`, `node-forge`, `otplib`, `archiver`, `cbor`, `multiparty`, `yauzl`, `@seald-io/nedb`, `ipcheck`, `minimist`, `ua-client-hints-js`, and `ua-parser-js`. There are no `devDependencies` declared in `package.json`.
 
-# Reload shell
-source ~/.bashrc
-
-# Install Node.js LTS
-nvm install --lts
-nvm use --lts
-
-# Verify
-node --version
-npm --version
-```
-
-On **Windows**, use [nvm-windows](https://github.com/coreybutler/nvm-windows) or download the installer from [nodejs.org](https://nodejs.org/).
-
----
-
-## Recommended IDE: Visual Studio Code
-
-VS Code is the recommended editor for MeshCentral development due to strong Node.js support and the ecosystem of JavaScript extensions.
-
-**Download:** [code.visualstudio.com](https://code.visualstudio.com/)
-
-### Recommended Extensions
-
-Install these extensions for the best experience:
-
-| Extension | ID | Purpose |
-|-----------|-----|---------|
-| ESLint | `dbaeumer.vscode-eslint` | JavaScript linting |
-| Prettier | `esbenp.prettier-vscode` | Code formatting |
-| GitLens | `eamodio.gitlens` | Enhanced Git history |
-| REST Client | `humao.rest-client` | Test HTTP/REST endpoints |
-| Node.js Extension Pack | `waderyan.nodejs-extension-pack` | Node.js tooling bundle |
-| Handlebars | `andrejunges.handlebars` | Template file syntax highlighting |
-| DotENV | `mikestead.dotenv` | `.env` file support |
-
-**Install all extensions at once:**
+Install dependencies from the repository root:
 
 ```bash
-code --install-extension dbaeumer.vscode-eslint
-code --install-extension esbenp.prettier-vscode
-code --install-extension eamodio.gitlens
-code --install-extension humao.rest-client
-code --install-extension andrejunges.handlebars
-code --install-extension mikestead.dotenv
+npm install
 ```
 
----
+Because `package.json` pins `"glob": "^14.0.7"` under `overrides`, running a plain `npm install` is sufficient — you do not need to manage that transitive dependency manually.
 
-## VS Code Workspace Settings
+### Python (Documentation Site Only)
 
-Create `.vscode/settings.json` in the repository root:
+The `docs/` directory hosts a separate MkDocs-based documentation site with its own Python virtual environment. This is unrelated to the Node.js runtime and is only needed if you intend to preview or edit that documentation locally. See the VS Code Tasks section below for the exact commands used to set it up.
 
-```json
-{
-  "editor.tabSize": 4,
-  "editor.insertSpaces": true,
-  "editor.formatOnSave": false,
-  "files.eol": "\n",
-  "files.encoding": "utf8",
-  "javascript.suggest.autoImports": true,
-  "editor.defaultFormatter": "esbenp.prettier-vscode",
-  "[javascript]": {
-    "editor.formatOnSave": false
-  },
-  "eslint.enable": true
-}
-```
+## IDE Recommendations and Setup
 
----
+This repository ships editor configuration for **Visual Studio Code** at `.vscode/launch.json`, `.vscode/settings.json`, and `.vscode/tasks.json`. Using VS Code picks up this configuration automatically and is the recommended editor for working in this codebase.
 
-## VS Code Debug Configuration
+### Opening the Project
 
-Create `.vscode/launch.json` to enable debug launches:
-
-```json
-{
-  "version": "0.2.0",
-  "configurations": [
-    {
-      "type": "node",
-      "request": "launch",
-      "name": "Launch MeshCentral",
-      "program": "${workspaceFolder}/meshcentral.js",
-      "args": [],
-      "cwd": "${workspaceFolder}",
-      "console": "integratedTerminal",
-      "skipFiles": ["<node_internals>/**"]
-    },
-    {
-      "type": "node",
-      "request": "launch",
-      "name": "Launch MeshCentral (debug)",
-      "program": "${workspaceFolder}/meshcentral.js",
-      "args": ["--debug=1"],
-      "cwd": "${workspaceFolder}",
-      "console": "integratedTerminal",
-      "skipFiles": ["<node_internals>/**"]
-    }
-  ]
-}
-```
-
-Press **F5** in VS Code to start MeshCentral with the debugger attached.
-
----
-
-## Alternative IDEs
-
-### JetBrains WebStorm
-
-WebStorm has excellent Node.js support out of the box:
-
-1. Open the project directory
-2. Go to **Preferences → Languages & Frameworks → Node.js**
-3. Set the Node.js interpreter to your installed version
-4. Run configurations are auto-detected from `package.json`
-
-### Neovim / Vim
-
-For terminal-based development, install:
+Clone the repository and open the folder in VS Code:
 
 ```bash
-# Node.js LSP support via nvim-lspconfig
-# Uses typescript-language-server or vscode-js-debug
-
-npm install -g typescript typescript-language-server
+git clone https://github.com/flamingo-stack/meshcentral.git
+cd meshcentral
+code .
 ```
 
----
+### Launch Configurations
+
+`.vscode/launch.json` defines two launch configurations usable from VS Code's Run and Debug panel:
+
+1. **Launch Chrome against localhost** — a `pwa-chrome` configuration that opens `http://localhost:8080` with `webRoot` set to `${workspaceFolder}`. Use this to debug the MeshCentral web UI in Chrome once the server is running locally and listening on port 8080.
+2. **Test docs locally with mkdocs** — a `debugpy` configuration that runs `docs/env/Scripts/mkdocs.exe serve --dev-addr 127.0.0.1:8010` with the working directory set to `${workspaceFolder}/docs`. It depends on the `Start MkDocs Server` task (see below) and is intended for previewing the documentation site.
+
+> The Chrome launch configuration assumes a MeshCentral server is already running and accessible at `http://localhost:8080`. Refer to `../../getting-started/quick-start.md` for how to start the server itself.
+
+### VS Code Tasks
+
+`.vscode/tasks.json` defines a chain of three tasks for setting up and running the MkDocs documentation site, each depending on the previous one:
+
+| Task | Command | Working Directory |
+|---|---|---|
+| `Setup Python Environment` | `python -m venv env` | `${workspaceFolder}/docs` |
+| `Install MkDocs Requirements` | `.\env\Scripts\activate.ps1; python -m pip install --upgrade pip; pip install -r requirements.txt` | `${workspaceFolder}/docs` |
+| `Start MkDocs Server` | `.\env\Scripts\activate.ps1; Start-Process http://localhost:8010; mkdocs serve` | `${workspaceFolder}/docs` |
+
+These tasks are written for a Windows/PowerShell shell (they invoke `env\Scripts\activate.ps1`). On macOS or Linux, activate the virtual environment with the POSIX equivalent (`source env/bin/activate`) and run the remaining `pip`/`mkdocs` commands directly instead of relying on the VS Code task chain.
+
+`Start MkDocs Server` is marked as the default build task (`"group": { "kind": "build", "isDefault": true }`) and runs in the background, so it can be triggered directly from VS Code's **Run Build Task** command, or indirectly as the `preLaunchTask` for the **Test docs locally with mkdocs** debug configuration.
+
+### Workspace Settings
+
+`.vscode/settings.json` configures the `cSpell.words` list for the Code Spell Checker extension, pre-populating it with hundreds of MeshCentral-specific identifiers (API parameter names, CLI flags, and domain terms such as `meshcmd`, `meshagent`, `amtscanner`, `ciraconn`, `webauthn`, `crowdsec`, and many others). This keeps the spell checker from flagging legitimate project vocabulary while editing server code, CLI help text, or documentation.
+
+## Editor Extensions and Plugins
+
+Based on the committed `.vscode` configuration, install the following VS Code extensions:
+
+| Extension | Why |
+|---|---|
+| Code Spell Checker (`cSpell`) | The repository ships a large custom dictionary in `.vscode/settings.json`; without the extension installed this configuration has no effect |
+| Python | Required to run and debug the `Test docs locally with mkdocs` launch configuration, which uses the `debugpy` debug type |
+| JavaScript/Node.js debugging (built into VS Code) | Needed for the `pwa-chrome` launch configuration used to debug the web UI |
+
+No `.eslintrc`, Prettier configuration, or other linting/formatting tool configuration is present in the inlined material, so no additional linting extensions are prescribed beyond what is listed above.
 
 ## Environment Variables for Development
 
-Create a `.env` file at the repository root for local overrides (do **not** commit this file):
+No `.env` file, environment-variable loader (such as `dotenv`), or CI/CD environment variable manifest is present in the material inlined for this repository. MeshCentral's own configuration is driven primarily by its JSON configuration files (for example `sample-config.json` and `sample-config-advanced.json`, listed under `files` in `package.json`) rather than by process environment variables.
 
-```bash
-# Development environment variables
+Two environment-sensitive values appear directly in the VS Code configuration and are useful to know while developing:
 
-# Port overrides (avoids needing root for ports <1024)
-MESHCENTRAL_PORT=8443
-MESHCENTRAL_REDIRPORT=8080
+| Value | Where Used | Meaning |
+|---|---|---|
+| `http://localhost:8080` | `.vscode/launch.json` (Chrome launch config) | Default local address the web UI is expected to be reachable at during debugging |
+| `127.0.0.1:8010` | `.vscode/tasks.json` (`Start MkDocs Server` task) | Local address for the MkDocs documentation preview server |
 
-# OpenFrame plugin settings
-MESH_DIR=/opt/mesh
-MESH_DEVICE_GROUP=dev-group
+If your local MeshCentral server listens on a different port than 8080, update the `url` field in `.vscode/launch.json` to match before launching the Chrome debug session.
 
-# Debug output level (0-5)
-# Pass via CLI: node meshcentral.js --debug=3
-```
+For server runtime configuration — ports, TLS certificates, database backend, and other MeshCentral settings — consult `../../getting-started/how-to/install-and-configure-a-meshcentral-server.md`, which documents the config-file-driven configuration model in detail.
 
-> **Note:** MeshCentral reads environment variables prefixed with `MESHCENTRAL_` automatically and maps them to their corresponding CLI argument names (e.g., `MESHCENTRAL_PORT` sets `--port`).
+## Where to Go Next
 
----
+Once your editor and tools are configured, continue with:
 
-## Running Without Root on Linux
+- `../../getting-started/prerequisites.md` for the baseline tooling needed before cloning
+- `../../getting-started/quick-start.md` to install dependencies and start the server for the first time
+- `../../getting-started/first-steps.md` for an initial walkthrough after the server is running
+- `./local-development.md` for the day-to-day local development workflow once the environment above is in place
+- `../architecture/README.md` for how the server, agents, noVNC client, and RDP components fit together
+- `../contributing/guidelines.md` before submitting changes
 
-MeshCentral defaults to ports 443 and 80, which require root privileges on Linux. For development, use higher ports:
-
-```bash
-# Using environment variables
-MESHCENTRAL_PORT=8443 MESHCENTRAL_REDIRPORT=8080 node meshcentral.js
-
-# Or pass as CLI arguments
-node meshcentral.js --port 8443 --redirport 8080
-```
-
-Or grant Node.js the capability to bind low ports without root:
-
-```bash
-sudo setcap 'cap_net_bind_service=+ep' $(which node)
-```
-
----
-
-## Checking Your Setup
-
-After completing the environment setup, verify everything works:
-
-```bash
-# In the cloned repository directory
-node --version   # Should print v16.0.0 or higher
-npm --version    # Should print 8.x or higher
-npm install      # Should complete without errors
-node meshcentral.js --help   # Should print MeshCentral usage info
-```
-
-Now continue to the [Local Development Guide](local-development.md) to run MeshCentral locally.
+Questions about local setup that aren't answered by this guide are best directed to the OpenMSP Slack community rather than GitHub Issues, since this project does not use GitHub Issues or Discussions for support.

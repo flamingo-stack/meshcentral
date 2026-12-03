@@ -1,0 +1,10 @@
+flowchart LR
+    RFB["RFB Authentication Flow"] --> Auth["RSAAESAuthenticationState"]
+    Auth --> Socket["Websock-Compatible Socket"]
+    Auth --> Crypto["legacyCrypto Adapter"]
+    Crypto --> RSA["RSA-PKCS1-v1_5"]
+    Crypto --> AES["AES-EAX"]
+    Auth --> Events["Authentication Events"]
+    Events --> UI["Credential And Server-Key UI"]
+    Legacy["Legacy VNC Authentication"] --> DES["DES"]
+    DES --> LegacyResult["Encrypted Challenge"]

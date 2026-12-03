@@ -1,0 +1,9 @@
+flowchart LR
+    RFB["RFB Session"] -->|"Framebuffer Operations"| Display["Display"]
+    Display -->|"Visible Canvas"| Browser["Browser Viewport"]
+    Browser -->|"Keyboard Events"| Keyboard["Keyboard"]
+    Browser -->|"Touch Events"| Gesture["GestureHandler"]
+    Keyboard -->|"Normalized Key Events"| RFB
+    Gesture -->|"Custom Gesture Events"| RFB
+    Util["noVNC Input And Canvas Utilities"] --> Keyboard
+    Util --> Display

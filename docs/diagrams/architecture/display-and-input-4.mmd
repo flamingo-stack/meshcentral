@@ -1,0 +1,13 @@
+stateDiagram-v2
+    [*] --> Initial
+    Initial --> Tracking: touchstart
+    Tracking --> Tracking: touchmove below threshold
+    Tracking --> Candidate: touchmove beyond threshold
+    Tracking --> ReleaseWait: touchend for tap
+    Candidate --> GestureActive: gesture identified
+    ReleaseWait --> GestureActive: tap requirements satisfied
+    Candidate --> NoGesture: timeout or conflicting touch
+    ReleaseWait --> NoGesture: timeout or late release
+    GestureActive --> GestureActive: touchmove
+    GestureActive --> Initial: all touches ended
+    NoGesture --> Initial: ignored touches ended

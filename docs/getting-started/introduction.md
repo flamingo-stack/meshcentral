@@ -1,122 +1,91 @@
-# Introduction to MeshCentral
+## What Is MeshCentral
 
-**MeshCentral** is an open-source, web-based remote device management platform that enables IT administrators and MSPs to securely monitor, access, and control devices anywhere in the world — all from a browser.
+MeshCentral is a web-based remote device management server. It lets an administrator manage, monitor, and remotely control a fleet of computers from a single browser-based console, without installing a dedicated desktop management application. The server is published to npm as `meshcentral` (version `1.1.57`) and runs as a standalone Node.js service, described in its own `package.json` as a "Web based remote computer management server."
 
-As part of the [Flamingo](https://flamingo.run) / [OpenFrame](https://openframe.ai) ecosystem, this fork of MeshCentral is enhanced with multi-tenant support, OpenFrame plugin integration, and AI-driven MSP automation.
+In the Flamingo / OpenFrame ecosystem, MeshCentral is one of the open-source components that [OpenFrame](https://openframe.ai) ([flamingo.run/openframe](https://www.flamingo.run/openframe)) integrates and automates behind a unified, AI-driven interface. Within this repository, however, MeshCentral is a self-contained service: it is not recorded as depending on, or being depended on by, any other repository in the organization's code graph.
 
----
+## Elevator Pitch
 
-## What Is MeshCentral?
+MeshCentral gives a team one browser tab to see, reach, and control every managed device it administers:
 
-MeshCentral is a full-stack remote management server written in Node.js. It replaces expensive proprietary remote-access tools with a self-hosted, open-source solution that provides:
+- Remote desktop (KVM) sessions into managed machines, rendered in-browser through an embedded noVNC client (see `public/novnc/core`).
+- Remote terminal sessions for command-line access.
+- Remote file browsing and transfer.
+- Intel Active Management Technology (AMT) support for out-of-band, hardware-level management even when the operating system is unresponsive (`amt/`, `amtmanager.js`, `amtscanner.js`, `amtprovisioningserver.js`).
+- RDP (Remote Desktop Protocol) connectivity via the bundled `rdp/` protocol stack, including clipboard redirection (`rdp/protocol/pdu/cliprdr.js`).
+- Two-factor authentication (via `otplib`) and device-group based access control.
+- A lightweight agent (`agents/meshcore.js`, `agents/meshagent.js`) that runs on each managed endpoint and reports back to the server.
+- A command-line control tool, `meshctrl.js`, for scripting server operations outside the browser UI.
 
-- **Remote Desktop** — VNC/RFB protocol, rendered directly in a browser via an embedded noVNC client
-- **Remote Terminal** — Full ANSI/VT100-compatible shell sessions over WebSocket (via Xterm.js)
-- **File Management** — Upload, download, and browse files on remote devices
-- **Device Monitoring** — Real-time dashboards, charts, and connectivity tracking
-- **Intel AMT Support** — Out-of-band management for Intel vPro devices (CIRA, WSMAN, ACM activation)
-- **Session Recording** — Binary and text recording of terminal and desktop sessions
-- **Multi-Factor Authentication** — TOTP (otplib), WebAuthn/FIDO2, hardware security keys
-- **Plugin System** — Extensible plugin architecture, including the OpenFrame integration plugin
+## Key Features and Benefits
 
----
+| Area | What It Provides |
+|---|---|
+| Remote Desktop | Browser-native VNC-based remote control through the embedded noVNC client (`public/novnc/core/rfb.js`, `public/novnc/core/websock.js`) |
+| Remote Terminal & Files | Direct shell access and file management on managed devices (`meshrelay.js`, `meshdevicefile.js`) |
+| Intel AMT | Out-of-band hardware management, bare-metal activation, and MPS (Management Presence Server) connectivity (`mpsserver.js`, `amtevents.js`, `amtscript.js`) |
+| RDP Support | Windows Remote Desktop Protocol sessions with clipboard redirection, documented in [RDP CLIPRDR PDU](../reference/architecture/rdp-cliprdr-pdu/rdp-cliprdr-pdu.md) |
+| Multi-Server | Server-to-server peering for scaled deployments (`multiserver.js`) |
+| Messaging & Notification | Email (`meshmail.js`), SMS (`meshsms.js`), and chat-style messaging (`meshmessaging.js`) to reach administrators |
+| Automation | Scriptable device actions and bots (`meshbot.js`) |
+| Security | Cookie-based sessions, OTP two-factor auth, and certificate operations (`certoperations.js`, `webauthn.js`) |
+| Web UI Toolkit | Reusable browser components — modals, cards, icon pickers — documented in [UI Components](../reference/architecture/ui-components/ui-components.md) |
+| Markdown Rendering | An embedded Markdown compiler for in-app documentation and messages, documented in [Marked Scripts](../reference/architecture/marked-scripts/marked-scripts.md) |
 
-## Key Features at a Glance
-
-| Feature | Description |
-|---------|-------------|
-| Remote Desktop (VNC/RFB) | Browser-based KVM using noVNC with hardware-accelerated canvas rendering |
-| Remote Terminal | Xterm.js terminal with SIXEL/OSC 1337 inline image support |
-| RDP Clipboard Sync | Virtual channel clipboard synchronization for RDP sessions |
-| Secure Transport | TLS everywhere; Let's Encrypt / ACME certificate automation |
-| Multi-Database Support | NeDB (default), MongoDB, MariaDB, MySQL, PostgreSQL, SQLite, AceBase |
-| Intel AMT Management | CIRA, WSMAN, LMS, ACM activation, 802.1x/Wi-Fi profiles |
-| Multi-Tenant | OpenFrame multi-tenant domain isolation |
-| MeshAgent Protocol | WebSocket-based agent with binary protocol for device communication |
-| WebAuthn/FIDO2 | Hardware security key authentication |
-| Plugin Architecture | Extensible hook-based plugin system |
-
----
+MeshCentral stores its data with `@seald-io/nedb`, serves its web application with `express` and `express-handlebars`, and communicates over WebSockets via `ws` and `express-ws` — all declared in `package.json`.
 
 ## Target Audience
 
-MeshCentral is designed for:
+MeshCentral is built for people who need to manage computers they do not sit in front of:
 
-- **Managed Service Providers (MSPs)** — Manage fleets of client devices with role-based access control
-- **IT Administrators** — Self-host a secure remote access solution without per-seat licensing fees
-- **Enterprise Teams** — Integrate with existing infrastructure via multi-server, multi-domain configuration
-- **Developers** — Extend the platform via the plugin system or contribute to the open-source codebase
+- **IT administrators and MSP technicians** who remotely support laptops, desktops, and servers across one or more organizations.
+- **Operators of OpenFrame-based MSP environments** who need MeshCentral's remote management and AMT capabilities as part of a broader automated IT support stack.
+- **Self-hosters and platform engineers** who want to deploy and operate their own remote-management server, whether directly from the npm package, as a container image, or via the Helm chart.
+- **Contributors and integrators** extending MeshCentral's plugin system (`pluginHandler.js`, `plugins/`) or embedding components such as the noVNC client or the RDP stack in other tooling.
 
----
-
-## Architecture Overview
-
-MeshCentral follows a layered architecture from remote device to browser:
+## Quick Overview
 
 ```mermaid
-flowchart TD
-    RemoteDevice["Remote Device (Agent / RDP / VNC)"]
-    Server["MeshCentral Server (Node.js / Express)"]
-    WebSocket["WebSocket Transport"]
-    Protocol["Protocol Layer (RFB / RDP / Agent)"]
-    Decoders["Framebuffer Decoders"]
-    Display["Display Renderer (HTML5 Canvas)"]
-    Terminal["Xterm Terminal Engine"]
-    UI["Web Admin UI"]
-    DB["Database (NeDB / MongoDB / etc.)"]
-
-    RemoteDevice --> Server
-    Server --> DB
-    Server --> WebSocket
-    WebSocket --> Protocol
-    Protocol --> Decoders
-    Decoders --> Display
-    Protocol --> Terminal
-    Terminal --> UI
-    Display --> UI
+flowchart LR
+    Admin["Administrator Browser"] --> WebUI["MeshCentral Web UI"]
+    WebUI --> Service["MeshCentral Service"]
+    Service --> Agent["Managed Device Agent"]
+    WebUI --> Remote["Remote Session Client"]
+    Remote --> RFB["noVNC RFB Session"]
+    RFB --> Websock["WebSocket Transport"]
+    RFB --> Decoders["Framebuffer Decoders"]
+    Decoders --> Display["Browser Display Surface"]
+    RFB --> Input["Keyboard and Pointer Input"]
+    Input --> RFB
+    WebUI --> RDP["RDP Protocol Components"]
+    RDP --> Cliprdr["Clipboard Redirection"]
 ```
 
-### Core Subsystems
+The browser-facing administrator talks to the MeshCentral service through the web UI. The service in turn talks to lightweight agents installed on managed devices, and brokers interactive remote-desktop and RDP sessions between the administrator's browser and those devices. A full architectural breakdown of these pieces — including the noVNC core, decoders, crypto layer, and RDP components — lives in the [Architecture Overview](../reference/architecture/README.md) and the repository's [Ecosystem](../reference/architecture/ecosystem.md) reference.
 
-| Subsystem | Role |
-|-----------|------|
-| **Web Server** | Express-based HTTPS server, session management, routing |
-| **MeshAgent Handler** | WebSocket communication with installed agents |
-| **MeshRelay** | Bidirectional WebSocket relay between clients and devices |
-| **Database Layer** | Unified abstraction over 7 database backends |
-| **Intel AMT Manager** | Out-of-band AMT device lifecycle management |
-| **Crypto Layer** | AES, DES, RSA, DH, FIDO2/WebAuthn |
-| **Let's Encrypt** | Automated TLS certificate provisioning via ACME |
-| **Plugin Handler** | Hook-based plugin loader, including OpenFrame integration |
+At the delivery level, the repository publishes a container image to `ghcr.io/flamingo-stack/meshcentral/meshcentral` and a Helm chart to `oci://ghcr.io/flamingo-stack/meshcentral/helm-charts/meshcentral`, built from the chart source under `charts/meshcentral`.
 
----
+## Getting Started From Here
 
-## OpenFrame Integration
+Once you have the lay of the land, the rest of the getting-started material walks through installing and running MeshCentral:
 
-This repository includes the **OpenFrame plugin** (`plugins/openframe.js`) that exposes:
+- [Prerequisites](./prerequisites.md) — what you need before installing or deploying MeshCentral.
+- [Quick Start](./quick-start.md) — the fastest path to a running instance.
+- [First Steps](./first-steps.md) — what to do once the server is up.
+- [Install and Configure a MeshCentral Server](./how-to/install-and-configure-a-meshcentral-server.md) — a full manual installation walkthrough.
+- [Deploy MeshCentral Using Docker](./how-to/deploy-meshcentral-using-docker.md) — running the published container image.
+- [Deploy MeshCentral Using the Helm Chart](./how-to/deploy-meshcentral-using-the-helm-chart.md) — deploying to Kubernetes.
+- [Install the MeshCentral Agent on a Device](./how-to/install-the-meshcentral-agent-on-a-device.md) — enrolling a managed endpoint.
+- [Manage a MeshCentral Server Using meshctrl](./how-to/manage-a-meshcentral-server-using-meshctrl.md) — scripting server administration from the command line.
 
-- `GET /generate-msh` — Generates `.msh` agent configuration files for device enrollment
-- `GET /api/deviceStatus` — Returns live device connectivity status with multi-tenant isolation
+For deeper technical material, see the [Development Overview](../development/README.md), the [Architecture Reference](../reference/architecture/README.md), and the [Local Development Setup](../development/setup/local-development.md) and [Environment Setup](../development/setup/environment.md) guides. Security practices are covered in [Security](../development/security/README.md), and testing conventions in [Testing](../development/testing/README.md). If you plan to contribute code, read the [Contributing Guidelines](../development/contributing/guidelines.md) first.
 
-These endpoints power the OpenFrame AI platform's device management capabilities.
+> This repository does not use GitHub Issues or GitHub Discussions for community support. Discussion happens on the [OpenMSP Slack community](https://www.openmsp.ai/).
 
----
+## License
 
-## Getting Started
+This repository ships two license files. `package.json` declares the npm package license as `Apache-2.0`, and the repository's `LICENSE` file is the full text of the **Apache License, Version 2.0** (copyright 2017-2025 Intel Corporation).
 
-To get up and running quickly:
+The repository also includes a `LICENSE.md` file, **"The Flamingo AI Unified License v1.0"** (copyright 2025 Flamingo AI, Inc.), which governs Flamingo AI's own contributions across its products and explicitly lists "MeshCentral Agent — Apache-2.0" as an upstream component retained under its original license in its appendix.
 
-1. Review the [Prerequisites](prerequisites.md) to check system requirements
-2. Follow the [Quick Start Guide](quick-start.md) to install and launch MeshCentral
-3. Complete your setup with the [First Steps Guide](first-steps.md)
-
----
-
-## Community & Support
-
-MeshCentral is part of the OpenMSP community. Questions, discussions, and support happen on Slack:
-
-- **OpenMSP Community:** [https://www.openmsp.ai/](https://www.openmsp.ai/)
-- **Join Slack:** [https://join.slack.com/t/openmsp/shared_invite/zt-36bl7mx0h-3~U2nFH6nqHqoTPXMaHEHA](https://join.slack.com/t/openmsp/shared_invite/zt-36bl7mx0h-3~U2nFH6nqHqoTPXMaHEHA)
-- **Source Code:** [https://github.com/flamingo-stack/meshcentral](https://github.com/flamingo-stack/meshcentral)
-- **Flamingo Platform:** [https://flamingo.run](https://flamingo.run)
+Review both files in the repository root to understand which terms apply to the portion of the code you are using.

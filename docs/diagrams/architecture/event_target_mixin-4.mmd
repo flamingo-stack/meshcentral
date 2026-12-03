@@ -1,0 +1,8 @@
+flowchart TD
+    Producer["Event Producer"] --> Create["Create Event Object"]
+    Create --> Dispatch["dispatchEvent"]
+    Dispatch --> ListenerA["Listener A"]
+    Dispatch --> ListenerB["Listener B"]
+    ListenerA --> State["Event State"]
+    ListenerB --> State
+    State --> Decision["Producer Observes Boolean Result"]

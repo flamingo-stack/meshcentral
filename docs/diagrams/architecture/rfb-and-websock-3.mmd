@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Client as "RFB client"
+    participant Transport as "Websock"
+    participant Server as "VNC server"
+
+    Client->>Transport: Open or attach channel
+    Transport-->>Client: open event
+    Client->>Transport: Read server protocol version
+    Client->>Transport: Send selected RFB version
+    Client->>Transport: Read and select security type
+    Client->>Transport: Perform authentication
+    Client->>Transport: Send client initialization
+    Server-->>Transport: Server initialization
+    Client->>Transport: Set pixel format and encodings
+    Client->>Transport: Request framebuffer update
+    Client-->>Server: Connected event

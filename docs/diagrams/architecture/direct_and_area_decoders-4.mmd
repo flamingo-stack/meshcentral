@@ -1,0 +1,16 @@
+flowchart TD
+    Start["Start Raw Rectangle"] --> Empty{"Zero Width Or Height?"}
+    Empty -->|"Yes"| Done["Return Complete"]
+    Empty -->|"No"| Setup["Set Remaining Lines"]
+    Setup --> Wait["Wait For One Scanline"]
+    Wait --> Available{"Bytes Available?"}
+    Available -->|"No"| Pause["Return Incomplete"]
+    Available -->|"Yes"| Read["Read Scanline"]
+    Read --> Convert{"Depth Is 8?"}
+    Convert -->|"Yes"| Expand["Expand Packed Channels To RGBA"]
+    Convert -->|"No"| Opaque["Force Alpha To 255"]
+    Expand --> Opaque
+    Opaque --> Blit["Blit One Row"]
+    Blit --> More{"Rows Remaining?"}
+    More -->|"Yes"| Wait
+    More -->|"No"| Done

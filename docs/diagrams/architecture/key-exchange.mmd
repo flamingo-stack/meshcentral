@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Client
+    participant DH as "DHCipher"
+    participant Peer
+    Client->>DH: generateKey with g and p
+    DH-->>Client: private key and public key
+    Client->>Peer: send public key
+    Peer-->>Client: return peer public key
+    Client->>DH: deriveBits with peer public key
+    DH-->>Client: shared secret bytes

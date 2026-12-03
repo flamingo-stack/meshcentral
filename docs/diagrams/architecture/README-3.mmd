@@ -1,15 +1,10 @@
-flowchart LR
-    SocketBytes["Socket Bytes"]
-    RFB["RFB Parser"]
-    Decoder["Encoding Decoder"]
-    RGBA["RGBA Buffer"]
-    Display["Display Backbuffer"]
-    Flip["flip()"]
-    Canvas["Visible Canvas"]
-
-    SocketBytes --> RFB
-    RFB --> Decoder
-    Decoder --> RGBA
-    RGBA --> Display
-    Display --> Flip
-    Flip --> Canvas
+flowchart TD
+    Source["MeshCentral Source"] --> Test["Test Workflow"]
+    Source --> Release["Release Workflow"]
+    Test --> Image["Container Image"]
+    Release --> Image
+    Release --> Chart["Helm Chart"]
+    Image --> Registry["GHCR Image Registry"]
+    Chart --> OCI["OCI Helm Registry"]
+    Registry --> Runtime["Container Deployment"]
+    OCI --> Runtime

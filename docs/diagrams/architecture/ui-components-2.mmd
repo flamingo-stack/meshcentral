@@ -1,10 +1,11 @@
 sequenceDiagram
-    participant Page as Application Page
-    participant Modal as ModernModal
-    participant Legacy as Legacy Helpers
-    participant Bootstrap as Bootstrap.Modal
-
-    Page->>Modal: show(title, content, okCallback)
-    Modal->>Legacy: setModalContent(modalId, title, content, size)
-    Modal->>Legacy: showModal(modalId, okButtonId, okCallback)
-    Legacy->>Bootstrap: Display modal instance
+    participant Page as Page Logic
+    participant Component as ModernModal
+    participant Helpers as Legacy Modal Helpers
+    participant Bootstrap as Bootstrap Modal
+    Page->>Component: show(title, content, callback, button text)
+    Component->>Helpers: setModalContent(modalId, title, content, size)
+    Component->>Helpers: showModal(modalId, okButtonId, callback)
+    Helpers->>Bootstrap: Display configured modal
+    Bootstrap-->>Page: User clicks OK or Cancel
+    Page-->>Component: hide() when dismissal is requested

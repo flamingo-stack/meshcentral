@@ -1,12 +1,13 @@
 flowchart TD
-    AppLogic["Application Page Logic"] -->|"createModernModal()"| ModernModalClass["ModernModal"]
-    AppLogic -->|"createModernCard()"| ModernCardClass["ModernCard"]
-    AppLogic -->|"createIconUploadComponent()"| IconUploadClass["IconUploadComponent"]
-
-    ModernModalClass -->|"setModalContent()"| LegacyModalHelpers["Legacy Modal Helpers"]
-    ModernModalClass -->|"showModal()"| LegacyModalHelpers
-
-    ModernCardClass -->|"Bootstrap classes"| BootstrapLayer["Bootstrap UI"]
-    IconUploadClass -->|"Bootstrap + DOM"| BootstrapLayer
-
-    IconUploadClass -->|"onUpload / onRemove"| AppLogic
+    Page["MeshCentral Page Logic"] --> Factories["Component Factories"]
+    Page --> Legacy["Existing Modal Helpers"]
+    Factories --> Modal["ModernModal"]
+    Factories --> Card["ModernCard"]
+    Factories --> Upload["IconUploadComponent"]
+    Modal --> Legacy
+    Upload --> Callbacks["Page Callbacks"]
+    Card --> DOM["Browser DOM"]
+    Modal --> DOM
+    Upload --> DOM
+    Legacy --> Bootstrap["Bootstrap Modal"]
+    DOM --> Bootstrap

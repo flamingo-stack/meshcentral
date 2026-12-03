@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Caller as "Protocol Caller"
+    participant Deflator
+    participant Encoder as "Pako Deflate"
+    participant Inflator as "Inflate"
+    participant Decoder as "Pako Inflate"
+
+    Caller->>Deflator: Provide input Uint8Array
+    Deflator->>Encoder: Compress with full flush
+    Encoder-->>Deflator: Compressed bytes
+    Deflator-->>Caller: Return compressed Uint8Array
+    Caller->>Inflator: setInput compressed bytes
+    Caller->>Inflator: inflate expected output length
+    Inflator->>Decoder: Expand into sized output buffer
+    Decoder-->>Inflator: Produce exact expected length
+    Inflator-->>Caller: Return uncompressed Uint8Array

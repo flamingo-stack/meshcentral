@@ -1,0 +1,17 @@
+flowchart TD
+    Rect["Hextile Rectangle"] --> Grid["Calculate 16 By 16 Tile Grid"]
+    Grid --> Header["Peek Tile Subencoding"]
+    Header --> Validate{"Subencoding At Most 30?"}
+    Validate -->|"No"| Error["Throw Illegal Subencoding Error"]
+    Validate -->|"Yes"| Size["Calculate Complete Tile Payload Size"]
+    Size --> Wait["Wait For Complete Tile"]
+    Wait --> Available{"Tile Available?"}
+    Available -->|"No"| Pause["Return Incomplete"]
+    Available -->|"Yes"| Consume["Consume Subencoding And Tile Data"]
+    Consume --> Mode{"Raw Tile?"}
+    Mode -->|"Yes"| RawTile["Blit Raw Tile"]
+    Mode -->|"No"| Paint["Paint Background And Subrectangles"]
+    RawTile --> Next{"Tiles Remaining?"}
+    Paint --> Next
+    Next -->|"Yes"| Header
+    Next -->|"No"| Complete["Return Complete"]

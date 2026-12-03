@@ -1,0 +1,8 @@
+flowchart TD
+    Start["dispatchEvent(event)"] --> Lookup["Look up event.type"]
+    Lookup --> Found{{"Listener set exists?"}}
+    Found -->|"No"| Success["Return true"]
+    Found -->|"Yes"| Invoke["Invoke callbacks synchronously"]
+    Invoke --> Cancelled{{"event.defaultPrevented?"}}
+    Cancelled -->|"Yes"| False["Return false"]
+    Cancelled -->|"No"| True["Return true"]

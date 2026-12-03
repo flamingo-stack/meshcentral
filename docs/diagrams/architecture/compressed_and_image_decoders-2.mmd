@@ -1,0 +1,8 @@
+flowchart TD
+    Input["Rectangle Coordinates And Dimensions"] --> Decoder["Selected Decoder"]
+    Decoder --> Read["Check And Read Socket Queue"]
+    Read --> Transform["Parse Or Inflate Payload"]
+    Transform --> Pixels["Image Bytes Or RGBA Pixels"]
+    Pixels --> Render["Display Rendering Operation"]
+    Read --> Retry["Incomplete Data: Return False"]
+    Transform --> Error["Malformed Encoding: Throw Error"]
