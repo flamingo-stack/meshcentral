@@ -52,7 +52,7 @@ mongodb:
   databaseValue: "meshcentral"
   authSourceValue: "admin"
   replicaSetValue: "rs0"
-  # Extra URI options appended to MC_MONGO_URI verbatim (must start with '&', or
+  # Extra URI options appended to config.settings.mongodb verbatim (must start with '&', or
   # leave empty). Use for cross-cluster TLS ("&tls=true"), read preference, etc.
   uriOptionsValue: ""
 
