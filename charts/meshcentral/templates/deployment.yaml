@@ -38,31 +38,6 @@ spec:
       {{- end }}
 
       initContainers:
-        - name: wait-mongodb
-          image: "{{ .Values.initImage.registry }}/{{ .Values.initImage.repository }}:{{ .Values.initImage.tag }}"
-          {{- with .Values.initImage.securityContext }}
-          securityContext:
-            {{- toYaml . | nindent 12 }}
-          {{- end }}
-          # MC_MONGO_URI is assembled by the kubelet via $(VAR) substitution against
-          # envFrom-sourced parts (see pkg/kubelet/kubelet_pods.go makeEnvironmentVariables:
-          # envFrom is processed first, then env[]). bash only sees a fully-resolved URI,
-          # so values containing $ or other shell metachars are safe.
-          command: ["timeout", "300", "sh", "-c", "until timeout 10 mongosh \"$MC_MONGO_URI\" --quiet --eval 'rs.status()' >/dev/null 2>&1; do sleep 5; done"]
-          envFrom:
-            - secretRef:
-                name: {{ .Values.mongodb.existingSecret | default (printf "%s-mongodb-creds" .Chart.Name) }}
-            - configMapRef:
-                name: {{ .Values.mongodb.existingConfigMap | default (printf "%s-mongodb-config" .Chart.Name) }}
-          env:
-            - name: MC_MONGO_URI
-              value: "mongodb://$(MC_MONGO_USER):$(MC_MONGO_PASSWORD)@$(MC_MONGO_HOSTS)/$(MC_MONGO_DATABASE)?replicaSet=$(MC_MONGO_REPLICA_SET)&authSource=$(MC_MONGO_AUTH_SOURCE)$(MC_MONGO_URI_OPTIONS)"
-            - name: HOME
-              value: /tmp/mongosh
-          volumeMounts:
-            - name: mongosh
-              mountPath: /tmp/mongosh
-
         - name: meshcentral-init
           image: "{{ .Values.image.registry }}/{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
@@ -207,6 +182,4 @@ spec:
         - name: data
           emptyDir: {}
         - name: work
-          emptyDir: {}
-        - name: mongosh
           emptyDir: {}
