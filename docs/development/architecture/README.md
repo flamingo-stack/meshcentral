@@ -202,7 +202,7 @@ The service's core npm dependencies (from `package.json`) reflect the architectu
 | `ws` | 8.23.1 | WebSocket implementation |
 | `cookie-session` | 2.1.1 | Session state |
 | `@seald-io/nedb` | 4.1.2 | Embedded database |
-| `node-forge` | 1.4.3 | Cryptographic and certificate operations |
+| `node-forge` | 1.4.5 | Cryptographic and certificate operations |
 | `otplib` | 12.0.1 | Two-factor authentication (TOTP) |
 | `body-parser`, `multiparty` | 1.20.9, 4.3.0 | Request body and multipart upload parsing |
 | `compression` | 1.8.2 | HTTP response compression |
