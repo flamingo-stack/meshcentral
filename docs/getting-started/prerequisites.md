@@ -31,7 +31,7 @@ These are installed automatically by `npm install`; listed here so you know what
 | `ws` | 8.23.1 |
 | `@seald-io/nedb` | 4.1.2 |
 | `body-parser` | 1.20.9 |
-| `node-forge` | 1.4.3 |
+| `node-forge` | 1.4.5 |
 | `otplib` | 12.0.1 |
 | `archiver` | 7.0.1 |
 | `cbor` | 5.2.0 |
@@ -106,7 +106,7 @@ cd meshcentral
 npm install
 ```
 
-A successful `npm install` confirms your Node.js/npm toolchain can resolve the dependencies pinned in `package.json` (for example `express@4.22.3`, `ws@8.23.1`, `node-forge@1.4.3`).
+A successful `npm install` confirms your Node.js/npm toolchain can resolve the dependencies pinned in `package.json` (for example `express@4.22.3`, `ws@8.23.1`, `node-forge@1.4.5`).
 
 ```bash
 node bin/meshcentral
